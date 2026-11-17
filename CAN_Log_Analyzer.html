@@ -1361,7 +1361,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
       <div class="metric" data-tone="error">
         <div class="label">Cycle Violations</div>
         <div class="value" id="mCycle">0</div>
-        <div class="desc">±10% over 5 consecutive</div>
+        <div class="desc">each Δt outside ±10%</div>
       </div>
       <div class="metric" data-tone="protect">
         <div class="label">E2E Protected</div>
@@ -2136,14 +2136,29 @@ function buildReportDocxParts(rep) {
   // ---- Cycle-time violations ----
   body.push(wHeading(scoped ? 'Cycle-Time Violations (this ECU)' : 'Cycle-Time Violations', 1));
   if (rep.violations.length === 0) {
-    body.push(wPara(wRun('No cycle-time violations detected (runs of 5+ out-of-band deltas).', { color: '2E7D32' })));
+    body.push(wPara(wRun('No cycle-time violations detected (every Δt within ±10% of nominal).', { color: '2E7D32' })));
   } else {
     const rows = rep.violations.map(v => [
       v.idHex, v.name || '—', v.nominal + ' ms',
       v.worstDelta.toFixed(2) + ' ms', '±' + v.worstDeviation.toFixed(0) + '%',
       String(v.runs ? v.runs.length : '—'),
     ]);
-    body.push(wTable(['ID', 'Message', 'Nominal', 'Worst Δ', 'Deviation', 'Runs'], rows, [1300, 2860, 1100, 1400, 1300, 800]));
+    body.push(wTable(['ID', 'Message', 'Nominal', 'Worst Δ', 'Deviation', 'Violations'], rows, [1300, 2860, 1100, 1400, 1300, 800]));
+
+    // Detail: every individual out-of-tolerance Δt
+    for (const v of rep.violations.filter(x => x.runs && x.runs.length)) {
+      body.push(wPara(wRun(`${v.idHex} ${v.name} — ${v.runs.length} violation(s), nominal ${v.nominal} ms`, { bold: true, size: 22 }),
+        { spacingAfter: 40 }));
+      const vrows = v.runs.slice(0, 100).map(r => [
+        r.kind || '—',
+        r.worstDelta.toFixed(1) + ' ms',
+        (r.worstDelta > v.nominal ? '+' : '−') + r.worstDeviation.toFixed(1) + '%',
+        fmtTs(r.endTs),
+      ]);
+      body.push(wTable(['Type', 'Δt measured', 'Deviation', 'Timestamp'], vrows, [1600, 2400, 2000, 3360]));
+      if (v.runs.length > 100) body.push(wPara(wRun(`+${v.runs.length - 100} more violations`, { color: '888888' })));
+      body.push(wPara(''));
+    }
   }
   body.push(wPara(''));
 
@@ -3573,52 +3588,55 @@ function runAnalysis() {
   const unknown = [...unknownMap.values()].sort((a, b) => b.count - a.count);
 
   // ============ 4. Cycle time violations ============
-  // Group timestamps per message id, then scan for runs of out-of-band deltas
-  // (>= 5 consecutive). For each run, record start time, length, and the worst
-  // delta observed inside it — these are the "violation instants" we report.
+  // Every single inter-frame delta outside ±10% of the DBC cycle time is
+  // reported as its own violation (same granularity as counter breaks).
+  // Consecutive frames are taken in timestamp order; each event records the
+  // previous/current timestamps, the measured Δt and its deviation.
   const byId = new Map();
   for (const [id, arr] of framesById) {
     const m = dbc.messages.get(id);
     if (!m || !m.cycleTime || m.cycleTime <= 0) continue;
-    byId.set(id, arr.map(f => f.timestamp));
+    byId.set(id, arr.map(f => f.timestamp).sort((a, b) => a - b));
   }
 
+  const CYCLE_TOL = 0.10;            // ±10 % of nominal
   const violations = [];
   for (const [id, ts] of byId) {
     const m = dbc.messages.get(id);
     const nominalMs = m.cycleTime;
-    const low = nominalMs * 0.9;
-    const high = nominalMs * 1.1;
-    if (ts.length < 6) continue;
+    const low = nominalMs * (1 - CYCLE_TOL);
+    const high = nominalMs * (1 + CYCLE_TOL);
+    if (ts.length < 2) continue;
 
-    // Walk the series, collecting violation "runs" (≥ 5 consecutive bad deltas).
-    const runs = [];                 // each run: { startTs, endTs, length, worstDelta, worstDeviation }
-    let run = null;
-
+    const runs = [];                 // one entry PER out-of-band delta
+    let okSteps = 0;
     for (let i = 1; i < ts.length; i++) {
       const deltaMs = (ts[i] - ts[i-1]) * 1000;
-      const outOfBand = deltaMs < low || deltaMs > high;
-      if (outOfBand) {
-        const dev = Math.abs(deltaMs - nominalMs) / nominalMs * 100;
-        if (!run) {
-          run = { startTs: ts[i-1], endTs: ts[i], length: 1, worstDelta: deltaMs, worstDeviation: dev };
-        } else {
-          run.length++;
-          run.endTs = ts[i];
-          if (dev > run.worstDeviation) { run.worstDeviation = dev; run.worstDelta = deltaMs; }
-        }
-      } else {
-        if (run && run.length >= 5) runs.push(run);
-        run = null;
-      }
+      if (deltaMs >= low && deltaMs <= high) { okSteps++; continue; }
+      const dev = Math.abs(deltaMs - nominalMs) / nominalMs * 100;
+      runs.push({
+        index: runs.length + 1,
+        startTs: ts[i-1],
+        endTs: ts[i],
+        length: 1,
+        deltaMs,
+        worstDelta: deltaMs,
+        worstDeviation: dev,
+        kind: deltaMs > high ? 'late' : 'early',
+        // frames that should have been sent inside a late gap
+        missedCycles: deltaMs > high ? Math.max(0, Math.round(deltaMs / nominalMs) - 1) : 0,
+      });
     }
-    if (run && run.length >= 5) runs.push(run);
 
     if (runs.length > 0) {
-      // Aggregate per-message metrics
-      let worstDev = 0, worstDelta = 0;
+      let worstDev = 0, worstDelta = 0, minDelta = Infinity, maxDelta = 0;
       for (const r of runs) {
-        if (r.worstDeviation > worstDev) { worstDev = r.worstDeviation; worstDelta = r.worstDelta; }
+        if (r.worstDeviation > worstDev) { worstDev = r.worstDeviation; worstDelta = r.deltaMs; }
+      }
+      for (let i = 1; i < ts.length; i++) {
+        const d = (ts[i] - ts[i-1]) * 1000;
+        if (d < minDelta) minDelta = d;
+        if (d > maxDelta) maxDelta = d;
       }
       violations.push({
         id,
@@ -3628,11 +3646,15 @@ function runAnalysis() {
         worstDelta,
         worstDeviation: worstDev,
         sampleCount: ts.length,
-        runs,                          // every violation occurrence with its timestamp
+        okSteps,
+        minDelta, maxDelta,
+        late: runs.filter(r => r.kind === 'late').length,
+        early: runs.filter(r => r.kind === 'early').length,
+        runs,                          // every individual violation with its timestamp
       });
     }
   }
-  violations.sort((a, b) => b.worstDeviation - a.worstDeviation);
+  violations.sort((a, b) => b.runs.length - a.runs.length || b.worstDeviation - a.worstDeviation);
 
   // ============ 5. E2E-protected message inventory ============
   // Independent of the log — scans the DBC for messages with CRC/Counter
@@ -3748,22 +3770,21 @@ function runAnalysis() {
       let cycles = 1;
       if (cycleSec > 0 && dt > 0) cycles = Math.max(1, Math.round(dt / cycleSec));
 
-      // A counter that ticks once per cycle should advance by exactly `cycles`
-      // (modulo its width). Frames absent from the log therefore produce a
-      // LARGER-but-correct delta, which is not a bus error.
-      if (cycles >= mod) { unjudged++; continue; }   // wrap ambiguity: can't tell
-      const expected = cycles % mod;
+      // STRICT sequence check: every consecutive frame in the log must
+      // advance the counter by exactly +1 (modulo its width, so 15 -> 0 on a
+      // 4-bit counter is valid). Any other step (3->9, 13->7, 10->1, 7->7 …)
+      // is reported as a counter error, regardless of the elapsed time.
+      // `cycles` is kept only as information for the report.
+      const expected = 1;
 
       if (d === expected) {
         okSteps++;
-        if (cycles > 1) gapSteps++;                  // consistent, just a log gap
         continue;
       }
 
       let kind;
-      if (d === 0) kind = 'repeat';
-      else if (d < expected) kind = 'stall';         // advanced less than time elapsed
-      else kind = 'skip';                            // advanced more than time elapsed
+      if (d === 0) kind = 'repeat';                  // counter did not change
+      else kind = 'skip';                            // jumped forward / backward
       const ctxStart = Math.max(0, i - 1 - CTX);
       const ctxEnd = Math.min(samples.length, i + CTX);
       const context = [];
@@ -4044,7 +4065,8 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
   $('mTotal').textContent   = totalFrames.toLocaleString();
   $('mMissing').textContent = missing.length;
   $('mUnknown').textContent = unknown.length;
-  $('mCycle').textContent   = violations.length;
+  const totalCycleEv = violations.reduce((s, v) => s + v.runs.length, 0);
+  $('mCycle').textContent   = totalCycleEv;
   $('mE2E').textContent     = e2eList.length;
   $('mCounter').textContent = totalBreaks;
   $('mCrc').textContent     = totalCrcErrors;
@@ -4056,7 +4078,7 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
   $('badgeError').className = 'badge ' + (errors.length ? 'alert' : 'ok');
   $('badgeUnknown').textContent = unknown.length;
   $('badgeUnknown').className = 'badge ' + (unknown.length ? 'warn' : 'ok');
-  $('badgeCycle').textContent = violations.length;
+  $('badgeCycle').textContent = totalCycleEv;
   $('badgeCycle').className = 'badge ' + (violations.length ? 'alert' : 'ok');
   $('badgeE2E').textContent = e2eList.length;
   $('badgeE2E').className = 'badge ' + (e2eList.length ? 'protect' : 'ok');
@@ -4153,36 +4175,62 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
       <svg class="e-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
       All cyclic messages stayed within ±10% of nominal.</div>`;
   } else {
-    let html = `<table class="report-table cycle-table"><thead><tr>
-      <th>ID</th><th>Message</th><th>Nominal</th><th>Worst Δ</th><th>Deviation</th><th>Runs</th><th>Violation Instants</th></tr></thead><tbody>`;
-    for (const v of violations) {
-      const tone = v.worstDeviation > 25 ? 'err' : 'warn';
-      // Render up to 8 chips; if more runs exist, append "+N more"
-      const MAX_CHIPS = 8;
-      const shownRuns = v.runs.slice(0, MAX_CHIPS);
-      const chipsHtml = shownRuns.map(r => {
-        const durationMs = (r.endTs - r.startTs) * 1000;
-        return `<span class="vchip ${r.worstDeviation > 25 ? 'vchip-err' : 'vchip-warn'}" title="Start ${r.startTs.toFixed(4)}s · End ${r.endTs.toFixed(4)}s · ${r.length} consecutive cycles · worst ${r.worstDelta.toFixed(2)} ms (±${r.worstDeviation.toFixed(1)}%)">
-          <span class="vchip-ts">${r.startTs.toFixed(3)}s</span>
-          <span class="vchip-sep">→</span>
-          <span class="vchip-ts">${r.endTs.toFixed(3)}s</span>
-          <span class="vchip-meta">·&nbsp;${r.length}×&nbsp;·&nbsp;±${r.worstDeviation.toFixed(0)}%</span>
-        </span>`;
-      }).join('');
-      const moreHtml = v.runs.length > MAX_CHIPS
-        ? `<span class="vchip-more">+${v.runs.length - MAX_CHIPS} more</span>` : '';
-      html += `<tr>
-        <td class="id-cell">${v.idHex}</td>
-        <td>${v.name}</td>
-        <td>${v.nominal} ms</td>
-        <td class="${tone}">${v.worstDelta.toFixed(2)} ms</td>
-        <td class="${tone}">±${v.worstDeviation.toFixed(1)}%</td>
-        <td>${v.runs.length}</td>
-        <td class="vchip-cell">${chipsHtml}${moreHtml}</td>
-      </tr>`;
-    }
-    html += '</tbody></table>';
+    const totalEv = violations.reduce((s, v) => s + v.runs.length, 0);
+    let html = `<div class="counter-summary-strip">
+      <span><strong>${violations.length}</strong> message${violations.length !== 1 ? 's' : ''} with timing deviations</span>
+      <span><span style="color:var(--red)">●</span> <strong>${totalEv.toLocaleString()}</strong> individual violations (±10%)</span>
+      <span style="margin-left:auto; font-style:italic; font-family:var(--serif); font-size:12px; color:var(--ink-2)">
+        Click a message to expand every out-of-tolerance Δt
+      </span>
+    </div>`;
+    violations.forEach((v, idx) => {
+      const rowId = `cyc-detail-${idx}`;
+      html += `<div class="counter-acc has-breaks">
+        <button class="counter-acc-head" data-target="${rowId}" aria-expanded="false">
+          <span class="acc-caret">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
+          </span>
+          <span class="acc-id">${v.idHex}</span>
+          <span class="acc-name">${v.name}</span>
+          <span class="acc-sig">nominal ${v.nominal} ms · tol ${(v.nominal*0.9).toFixed(1)}–${(v.nominal*1.1).toFixed(1)} ms</span>
+          <span class="acc-spacer"></span>
+          <span class="acc-stat">worst <b>${v.worstDelta.toFixed(1)} ms</b> (±${v.worstDeviation.toFixed(0)}%)</span>
+          <span class="acc-breakcount broken">${v.runs.length} violation${v.runs.length > 1 ? 's' : ''}</span>
+        </button>
+        <div class="counter-acc-body hidden" id="${rowId}">
+          <div class="counter-msg-stats">
+            <span><b>${v.sampleCount.toLocaleString()}</b> frames</span>
+            <span><b>${v.okSteps.toLocaleString()}</b> Δt in tolerance</span>
+            <span><b>${v.late}</b> late</span>
+            <span><b>${v.early}</b> early</span>
+            <span>Δt range <b>${v.minDelta.toFixed(1)}–${v.maxDelta.toFixed(1)} ms</b></span>
+          </div>
+          <table class="report-table break-table"><thead><tr>
+            <th>#</th><th>Type</th><th>Δt measured</th><th>Expected</th><th>Deviation</th><th>Prev frame</th><th>Timestamp</th></tr></thead><tbody>`;
+      v.runs.forEach((r, i) => {
+        const tone = r.worstDeviation > 25 ? 'err' : 'warn';
+        html += `<tr>
+          <td style="color:var(--ink-3)">${i + 1}</td>
+          <td><span class="break-kind ${r.kind === 'late' ? 'skip' : 'repeat'}">${r.kind}</span></td>
+          <td class="${tone}">${r.deltaMs.toFixed(1)} ms${r.missedCycles ? ` <span style="color:var(--ink-3)">(≈${r.missedCycles} cycle${r.missedCycles > 1 ? 's' : ''} missed)</span>` : ''}</td>
+          <td style="color:var(--ink-2)">${v.nominal} ms</td>
+          <td class="${tone}">${r.deltaMs > v.nominal ? '+' : '−'}${r.worstDeviation.toFixed(1)}%</td>
+          <td class="break-ts" style="color:var(--ink-3)">${r.startTs.toFixed(6)} s</td>
+          <td class="break-ts">${r.endTs.toFixed(6)} s</td>
+        </tr>`;
+      });
+      html += `</tbody></table></div></div>`;
+    });
     $('bodyCycle').innerHTML = html;
+    $('bodyCycle').querySelectorAll('.counter-acc-head').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = $(btn.getAttribute('data-target'));
+        const isOpen = !target.classList.contains('hidden');
+        target.classList.toggle('hidden', isOpen);
+        btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        btn.classList.toggle('open', !isOpen);
+      });
+    });
   }
 
   // === 5. E2E Protected Messages ===
@@ -4360,7 +4408,7 @@ function renderCounterReports(reports) {
           <td style="color:var(--ink-3)">${i + 1}</td>
           <td><span class="break-kind ${b.kind}">${b.kind}</span></td>
           <td class="break-transition">${b.prevValue}<span class="arrow">→</span><span class="vbad ${tone}">${b.currValue}</span></td>
-          <td style="color:var(--ink-2)">${expectedNext}${b.cycles > 1 ? ` <span style="color:var(--ink-3)">(${b.cycles} cyc)</span>` : ''}</td>
+          <td style="color:var(--ink-2)">${expectedNext}${b.cycles > 1 ? ` <span style="color:var(--ink-3)" title="Time gap to previous frame, in nominal cycles">(Δt≈${b.cycles} cyc)</span>` : ''}</td>
           <td class="${tone}">Δ=${b.delta} vs ${b.expected} expected${b.lost ? ` · ${b.lost} lost` : ''}</td>
           <td class="break-ts">${b.currTs.toFixed(6)} s</td>
         </tr>`;
