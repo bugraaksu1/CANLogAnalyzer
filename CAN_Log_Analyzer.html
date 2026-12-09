@@ -77,6 +77,9 @@
     background-size: 48px 48px;
     mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
     z-index: 0;
+    /* own GPU layer: the masked grid is painted once, not on every scroll */
+    transform: translateZ(0);
+    will-change: transform;
   }
 
   .shell {
@@ -178,7 +181,7 @@
     background: var(--bg-1);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
   }
   .step .step-num {
     font-family: var(--mono);
@@ -345,7 +348,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: color 0.15s, border-color 0.15s, background-color 0.15s;
     flex-shrink: 0;
   }
   .meta-change:hover {
@@ -471,6 +474,93 @@
   .ch-card .ch-bus.lin { color: var(--amber); }
   .ch-card.is-lin { border-left: 2px solid var(--amber); }
   .ch-card.is-can { border-left: 2px solid var(--teal); }
+  .ch-card .ch-db {
+    margin-top: 6px; font-size: 10.5px; color: var(--ink-2);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ch-card .ch-db b { color: var(--ink-1); font-weight: 500; }
+  .ch-card .ch-db.none { color: var(--ink-3); }
+
+  .send-pill {
+    display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+    padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap;
+  }
+  .send-pill.cyc   { color: var(--red); background: rgba(248,113,113,0.08); }
+  .send-pill.spont { color: var(--ink-2); background: rgba(125,138,156,0.08); }
+  .send-pill.mixed { color: var(--amber); background: rgba(251,191,36,0.08); }
+  .missing-split {
+    display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+    padding: 12px 22px; border-bottom: 1px solid var(--line); background: var(--bg-2);
+    font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+  }
+  .missing-split b { color: var(--ink-0); }
+  .missing-split .missing-note { flex-basis: 100%; font-family: var(--serif); font-style: italic; font-size: 12px; color: var(--ink-3); }
+  .health-help {
+    margin: 0; padding: 10px 22px; border-bottom: 1px solid var(--line);
+    font-size: 12.5px; color: var(--ink-2); line-height: 1.55;
+  }
+  .health-help summary {
+    cursor: pointer; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--teal);
+  }
+  .health-help p { margin: 10px 0; max-width: 90ch; }
+  .health-help .report-table { max-width: 720px; margin: 6px 0; }
+  .health-help .report-table th { position: static; }
+  .health-help .health-note { color: var(--ink-3); font-style: italic; }
+  .health-breakdown { padding: 0 22px 12px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+  .health-breakdown b { color: var(--ink-0); font-weight: 500; }
+  .raw-bytes { font-family: var(--mono); font-size: 11px; color: var(--ink-1); letter-spacing: 0.02em; }
+  .h3-sub { font-family: var(--mono); font-style: normal; font-size: 11px; letter-spacing: 0.08em; color: var(--ink-3); }
+  .lazy-more { padding: 10px 22px 14px; }
+  .lazy-more:empty { display: none; }
+  .lazy-more .btn { padding: 6px 12px; font-size: 11px; }
+
+  /* ============================ DATABASE LIBRARY ============================ */
+  .dropzone.compact { padding: 18px 24px; }
+  .dropzone.compact .drop-icon { display: none; }
+  .dropzone.compact .drop-title { font-size: 15px; }
+  .db-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .db-item {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 10px 14px; background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: var(--radius); font-family: var(--mono); font-size: 12px;
+  }
+  .db-item.is-ldf { border-left: 2px solid var(--amber); }
+  .db-item.is-dbc { border-left: 2px solid var(--teal); }
+  .db-kind {
+    font-size: 9px; letter-spacing: 0.12em; padding: 2px 6px; border-radius: 3px;
+    border: 1px solid currentColor;
+  }
+  .db-kind.dbc { color: var(--teal); }
+  .db-kind.ldf { color: var(--amber); }
+  .db-item .name { color: var(--ink-0); flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .db-item .stats { color: var(--ink-2); display: flex; gap: 14px; flex-wrap: wrap; }
+  .db-item .stats b { color: var(--teal); font-weight: 500; }
+  .db-remove {
+    background: transparent; border: 1px solid var(--line-strong); color: var(--ink-2);
+    border-radius: var(--radius); cursor: pointer; font-family: var(--mono); font-size: 12px;
+    width: 26px; height: 26px; line-height: 1;
+  }
+  .db-remove:hover { color: var(--red); border-color: var(--red); }
+  .match-head {
+    margin: 22px 0 8px; font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .match-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  .match-table th {
+    text-align: left; font-weight: 500; color: var(--ink-3); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 6px 10px; border-bottom: 1px solid var(--line);
+  }
+  .match-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--ink-1); vertical-align: middle; }
+  .match-table tr.is-selected td { background: rgba(94, 234, 212, 0.05); }
+  .match-table select.channel-select { min-width: 240px; max-width: 360px; padding: 7px 34px 7px 10px; font-size: 12px; }
+  .match-score { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .match-bar { width: 70px; height: 5px; background: var(--bg-3); border-radius: 3px; overflow: hidden; }
+  .match-bar > span { display: block; height: 100%; background: var(--teal); }
+  .match-bar.mid > span { background: var(--amber); }
+  .match-bar.low > span { background: var(--red); }
+  .match-sub { color: var(--ink-3); font-size: 10.5px; }
+  .match-flag { font-size: 9px; letter-spacing: 0.1em; color: var(--ink-3); border: 1px solid var(--line-strong); border-radius: 3px; padding: 1px 5px; margin-left: 6px; }
+  .match-table .btn { padding: 6px 12px; font-size: 11px; }
 
   /* Violation timestamp chips */
   .cycle-table th:last-child, .cycle-table td:last-child { width: 56%; }
@@ -606,7 +696,7 @@
     border-radius: var(--radius);
     border: 1px solid transparent;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
     background: var(--bg-3);
     color: var(--ink-1);
     border-color: var(--line-strong);
@@ -766,6 +856,21 @@
     line-height: 1.5;
     color: var(--ink-2);
   }
+  .export-format {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 16px;
+  }
+  .export-fmt {
+    text-align: left; cursor: pointer; padding: 10px 12px;
+    background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: var(--radius);
+    color: var(--ink-1); font-family: var(--mono); font-size: 12px;
+  }
+  .export-fmt .fmt-sub { display: block; margin-top: 3px; font-size: 10.5px; color: var(--ink-3); line-height: 1.4; }
+  .export-fmt.active { border-color: var(--teal); background: rgba(94, 234, 212, 0.06); color: var(--ink-0); }
+  .export-fmt.active .fmt-title::before { content: '● '; color: var(--teal); }
+  .export-fmt-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-3); margin: 0 0 6px;
+  }
   .export-choice {
     width: 100%;
     display: flex;
@@ -903,7 +1008,12 @@
   .counter-summary-strip strong { color: var(--ink-0); }
 
   /* Counter sequence — accordion */
-  .counter-acc { border-bottom: 1px solid var(--line); }
+  .counter-acc {
+    border-bottom: 1px solid var(--line);
+    /* off-screen accordions are skipped by layout/paint until scrolled into view */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 52px;
+  }
   .counter-acc:last-child { border-bottom: none; }
   .counter-acc-head {
     display: flex; align-items: center; gap: 14px;
@@ -1040,6 +1150,8 @@
     flex: 1;
     max-height: 460px;
     overflow-y: auto;
+    contain: content;          /* a card's re-layout never spills into the page */
+    overscroll-behavior: contain;
   }
   .card-body::-webkit-scrollbar { width: 8px; }
   .card-body::-webkit-scrollbar-track { background: transparent; }
@@ -1111,8 +1223,10 @@
     width: 30%;
     background: linear-gradient(90deg, transparent, var(--teal), transparent);
     animation: progress 1.4s ease-in-out infinite;
+    will-change: transform;
   }
-  @keyframes progress { 0% { left: -30%; } 100% { left: 100%; } }
+  /* transform instead of "left": runs on the compositor, no layout per frame */
+  @keyframes progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(334%); } }
 
   /* Footer */
   footer {
@@ -1197,7 +1311,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     <div class="status-bar">
       <span><span class="dot"></span>Local Session</span>
       <span id="statusEngine">Engine Idle</span>
-      <span style="margin-left:10px;font-family:var(--mono);font-size:10px;color:var(--ink-3)" title="build stamp — check this matches the file you just downloaded">build 2026-08-26 r7</span>
+      <span style="margin-left:10px;font-family:var(--mono);font-size:10px;color:var(--ink-3)" title="build stamp — check this matches the file you just downloaded">build 2026-12-08 r26</span>
     </div>
   </header>
 
@@ -1213,7 +1327,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     </div>
     <div class="step" id="step3">
       <div class="step-num">STEP · 03</div>
-      <div class="step-title">Load DBC &amp; Analyze</div>
+      <div class="step-title">Load DBC / LDF &amp; Analyze</div>
     </div>
   </div>
 
@@ -1298,37 +1412,28 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
   <!-- ============================ PANEL 3 — DBC ============================ -->
   <section class="panel hidden" id="panelDbc">
     <div class="panel-head">
-      <h2>DBC database</h2>
-      <span class="tag">Vector DBC · *.dbc</span>
+      <h2>Network databases</h2>
+      <span class="tag">Vector DBC · LIN LDF · multi-file</span>
     </div>
     <p class="panel-sub">
-      Load the corresponding DBC file. Analysis runs automatically the moment the database is parsed.
+      Drop all your <em>.dbc</em> and <em>.ldf</em> files at once. Each channel in the log is matched automatically
+      to the database whose message IDs (and DLCs) best fit the traffic seen on it. You can override any match below.
+      Analysis runs as soon as the selected channel has a database.
     </p>
 
     <label class="dropzone" id="dropDbc" for="dbcFile">
       <div class="drop-icon">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
       </div>
-      <div class="drop-title">Drop your <em>.dbc</em> file here</div>
-      <div class="drop-sub">or click to browse</div>
+      <div class="drop-title" id="dropDbcTitle">Drop your <em>.dbc</em> / <em>.ldf</em> files here</div>
+      <div class="drop-sub">multiple files allowed · or click to browse</div>
     </label>
-    <input type="file" id="dbcFile" accept=".dbc" class="sr-only" />
+    <input type="file" id="dbcFile" accept=".dbc,.ldf" multiple class="sr-only" />
 
     <div id="dbcProgress" class="progress hidden"></div>
 
-    <div id="dbcMeta" class="file-meta hidden">
-      <span class="name" id="dbcName"></span>
-      <span class="stats">
-        <span><b id="dbcMsgs">0</b> messages</span>
-        <span><b id="dbcCycle">0</b> with cycle time</span>
-        <span><b id="dbcE2E">0</b> E2E protected</span>
-        <span><b id="dbcSize">0 KB</b></span>
-      </span>
-      <button class="meta-change" id="dbcChange" title="Replace file">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0115-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 01-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
-        Change
-      </button>
-    </div>
+    <div id="dbList" class="db-list"></div>
+    <div id="dbMatch"></div>
   </section>
 
   <!-- ============================ REPORT ============================ -->
@@ -1519,7 +1624,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
               <div class="ico ico-counter">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M7 10v2a2 2 0 002 2h.5M17 10v2a2 2 0 01-2 2h-.5"/></svg>
               </div>
-              <h3>ECU / Node Health</h3>
+              <h3>ECU / Node Health <span class="h3-sub">· Tx messages</span></h3>
             </div>
             <span class="badge" id="badgeNodes">0</span>
           </div>
@@ -1539,7 +1644,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 /* =====================================================================
    STATE
    ===================================================================== */
-console.log('[CAN Log Analyzer] build 2026-08-26 r7');
+console.log('[CAN Log Analyzer] build 2026-12-08 r26');
 
 const State = {
   logFile: null,
@@ -1552,12 +1657,25 @@ const State = {
   selectedBus: null,
   selectedChannel: null,
   dbc: null,                 // {messages: Map<idDec, {id, ext, name, dlc, transmitter, cycleTime}>}
+  dbLibrary: [],             // [{uid, name, kind:'DBC'|'LDF', size, db, nMsgs, nCycle, nE2E}]
+  dbAssign: new Map(),       // channelKey -> {uid|null, score, recall, precision, hits, seen, manual}
+  channelIdProfiles: null,   // channelKey -> Map<id, {n, dlc, len}> (cached per log)
 };
 
 /* =====================================================================
    UTILITIES
    ===================================================================== */
 const $ = (id) => document.getElementById(id);
+
+/* Yield one macrotask to the browser (lets it paint / handle input).
+   MessageChannel avoids setTimeout's ≥4 ms clamp on nested timers, so long
+   jobs that yield often don't pay seconds of idle time in total. */
+const _yieldCh = new MessageChannel();
+const _yieldQ = [];
+_yieldCh.port1.onmessage = () => { const r = _yieldQ.shift(); if (r) r(); };
+function yieldToBrowser() {
+  return new Promise(res => { _yieldQ.push(res); _yieldCh.port2.postMessage(0); });
+}
 
 function setStep(n) {
   for (let i = 1; i <= 3; i++) {
@@ -1569,7 +1687,7 @@ function setStep(n) {
   $('statusEngine').textContent =
     n === 1 ? 'Awaiting log file'
     : n === 2 ? 'Awaiting channel'
-    : n === 3 ? 'Awaiting DBC'
+    : n === 3 ? 'Awaiting DBC / LDF'
     : 'Analysis complete';
 }
 
@@ -1604,7 +1722,16 @@ function fmtDuration(seconds) {
   return h + 'h ' + (m % 60) + 'm ' + s.toFixed(0) + 's';
 }
 
+const _hexCache = new Map();
 function toHex(id, ext) {
+  // Interned: a log has a few hundred distinct IDs but millions of frames —
+  // one shared string per ID instead of one per frame.
+  const k = ext ? -1 - id : id;
+  let h = _hexCache.get(k);
+  if (h === undefined) { h = _toHexRaw(id, ext); if (_hexCache.size < 200000) _hexCache.set(k, h); }
+  return h;
+}
+function _toHexRaw(id, ext) {
   // Vector convention: extended IDs marked with 'x'
   return '0x' + id.toString(16).toUpperCase().padStart(ext ? 8 : 3, '0') + (ext ? 'x' : '');
 }
@@ -1626,6 +1753,23 @@ function parseChannelKey(key) {
    would read past the available bytes. */
 function extractSignalRaw(data, startBit, length, byteOrder) {
   if (!data || length <= 0) return null;
+  // Fast path (the hot one: counters, CRC bytes — called once per frame).
+  // Intel signals up to 32 bits are assembled byte-wise with plain integer
+  // math; the BigInt bit-by-bit loop below is kept for wide/Motorola signals.
+  if (byteOrder === 'intel' && length <= 32) {
+    const endBit = startBit + length - 1;
+    if ((endBit >> 3) >= data.length) return null;
+    let value = 0, shift = 0;
+    let bit = startBit;
+    while (shift < length) {
+      const byteIdx = bit >> 3, bitInByte = bit & 7;
+      const take = Math.min(8 - bitInByte, length - shift);
+      const chunk = (data[byteIdx] >> bitInByte) & ((1 << take) - 1);
+      value += chunk * Math.pow(2, shift);
+      shift += take; bit += take;
+    }
+    return value;
+  }
   if (byteOrder === 'intel') {
     let value = 0n;
     for (let i = 0; i < length; i++) {
@@ -1674,17 +1818,21 @@ function counterDelta(curr, prev, bits) {
    Data length: DLC - 1 data bytes are covered (every byte except the CRC byte).
    Verified end-to-end against a real Togg trace: 134/134 frames matched.
    ===================================================================== */
+const CRC8H2F_TABLE = (() => {
+  const t = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let b = 0; b < 8; b++) c = (c & 0x80) ? ((c << 1) ^ 0x2F) & 0xFF : (c << 1) & 0xFF;
+    t[i] = c;
+  }
+  return t;
+})();
 function crc8h2f(bytes, startValue, firstCall) {
   // AUTOSAR Crc_CalculateCRC8H2F applies XOR-out 0xFF at the end of every call;
   // a chained (first_call=false) call therefore un-does the previous XOR-out on
   // the incoming start value before continuing.
   let crc = firstCall ? 0xFF : (startValue ^ 0xFF);
-  for (let i = 0; i < bytes.length; i++) {
-    crc ^= bytes[i];
-    for (let b = 0; b < 8; b++) {
-      crc = (crc & 0x80) ? ((crc << 1) ^ 0x2F) & 0xFF : (crc << 1) & 0xFF;
-    }
-  }
+  for (let i = 0; i < bytes.length; i++) crc = CRC8H2F_TABLE[(crc ^ bytes[i]) & 0xFF];
   return crc ^ 0xFF;
 }
 
@@ -1701,15 +1849,16 @@ function computeE2EP02Crc(data, crcByteIdx, length, dataIdList, counter) {
   // Data bytes the CRC is computed over: everything except the CRC byte.
   // In the canonical AUTOSAR layout the CRC byte is at index 0 and the covered
   // bytes are [1 .. 1+length). We generalize to skip whichever index holds CRC.
-  const covered = [];
-  for (let i = 0; i < data.length; i++) {
+  // Same result as crc8h2f(covered) chained with crc8h2f([dataId]), computed
+  // inline: one table lookup per byte and no temporary arrays (hot path).
+  let crc = 0xFF, n = 0;
+  for (let i = 0; i < data.length && n < length; i++) {
     if (i === crcByteIdx) continue;
-    covered.push(data[i]);
-    if (covered.length >= length) break;
+    crc = CRC8H2F_TABLE[(crc ^ data[i]) & 0xFF];
+    n++;
   }
-  let crc = crc8h2f(covered, 0, true);
-  crc = crc8h2f([dataIdList[counter] & 0xFF], crc, false);
-  return crc;
+  crc = CRC8H2F_TABLE[(crc ^ (dataIdList[counter] & 0xFF)) & 0xFF];
+  return crc ^ 0xFF;
 }
 
 /* =====================================================================
@@ -1738,7 +1887,7 @@ function buildFrameTable(frames) {
     const f = frames[i];
     table[i] = {
       timeStamp: f.timestamp,
-      bus: f.bus || 'CAN',
+      bus: f.fd ? 'CANFD' : (f.bus || 'CAN'),
       channel: f.channel,
       frameId: f.isError ? 'ErrorFrame' : f.idHex,
       dir: f.dir || '',
@@ -1750,12 +1899,24 @@ function buildFrameTable(frames) {
 }
 
 /* Serialize one canonical row to an array-of-cells (8 hex data bytes). */
-function canonRowCells(r, hexTimestamp) {
+/* Number of data-byte columns: 8 for classic CAN, up to 64 when the log
+   contains CAN FD frames. */
+function canonDataCols(table) {
+  let n = 8;
+  for (const r of table) if (r.data && r.data.length > n) { n = r.data.length; if (n >= 64) break; }
+  return Math.min(64, n);
+}
+function canonHeader(nCols) {
+  const h = ['TimeStamp','Bus','Channel','Frame ID','Rx/Tx'];
+  for (let i = 1; i <= nCols; i++) h.push('Data Byte ' + i);
+  return h;
+}
+function canonRowCells(r, hexTimestamp, nCols) {
   const cells = [
     hexTimestamp ? r.timeStamp.toFixed(6) : r.timeStamp,
     r.bus, r.channel, r.frameId, r.dir,
   ];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (nCols || 8); i++) {
     cells.push(i < r.data.length && r.data[i] != null
       ? r.data[i].toString(16).toUpperCase().padStart(2, '0') : '');
   }
@@ -1764,8 +1925,9 @@ function canonRowCells(r, hexTimestamp) {
 
 /* CSV string for the whole table (used for large logs / fallback). */
 function tableToCSV(table) {
-  const parts = [CANON_HEADER.join(',')];
-  for (const r of table) parts.push(canonRowCells(r, true).join(','));
+  const nCols = canonDataCols(table);
+  const parts = [canonHeader(nCols).join(',')];
+  for (const r of table) parts.push(canonRowCells(r, true, nCols).join(','));
   return parts.join('\n');
 }
 
@@ -1806,8 +1968,9 @@ function exportFrameTable() {
   }
 
   try {
-    const aoa = [CANON_HEADER];
-    for (const r of table) aoa.push(canonRowCells(r, false));
+    const nCols = canonDataCols(table);
+    const aoa = [canonHeader(nCols)];
+    for (const r of table) aoa.push(canonRowCells(r, false, nCols));
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'CAN Log');
@@ -1990,7 +2153,9 @@ function wTable(header, rows, widths) {
     const shadeXml = opts.shade ? `<w:shd w:val="clear" w:fill="${opts.shade}"/>` : '';
     const runs = (typeof content === 'string')
       ? wRun(content, { bold: opts.bold, color: opts.color, mono: opts.mono, size: opts.size })
-      : wRun(content.t, { bold: content.bold, color: content.color, mono: content.mono, size: content.size });
+      : content.runs
+        ? content.runs.map(r => wRun(r.t, { bold: r.bold, color: r.color, mono: content.mono !== false && r.mono !== false, size: r.size || 18 })).join('')
+        : wRun(content.t, { bold: content.bold, color: content.color, mono: content.mono, size: content.size });
     return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${shadeXml}` +
       `<w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/>` +
       `<w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar>` +
@@ -2034,7 +2199,8 @@ function scopeReportToNode(rep, nodeName) {
   // Rebuild it from this ECU's own missing messages so names/dlc/cycle match.
   const missing = nr.messages
     .filter(m => !m.observed)
-    .map(m => ({ id: m.id, ext: false, name: m.name, dlc: m.dlc, cycleTime: m.cycleTime, transmitter: nodeName }))
+    .map(m => ({ id: m.id, ext: false, name: m.name, dlc: m.dlc, cycleTime: m.cycleTime, transmitter: nodeName,
+                 sendClass: m.sendClass, sendSource: m.sendSource }))
     .sort((a, b) => a.id - b.id);
 
   return {
@@ -2054,15 +2220,21 @@ function scopeReportToNode(rep, nodeName) {
 }
 
 /* ---- Build the analysis DOCX from State.lastReport ---- */
-function buildReportDocxParts(rep) {
+/* mode: 'full'    — every section with event-by-event detail (each cycle
+                     violation, each counter break, each CRC mismatch, each
+                     ECU's message list).
+         'summary' — headline numbers, key findings and one row per affected
+                     message; no event-by-event / sequence detail. */
+function buildReportDocxParts(rep, mode) {
   const body = [];
   const fmtTs = (t) => (t != null && Number.isFinite(t)) ? t.toFixed(6) + ' s' : '—';
   const scoped = !!rep.scopeNode;
+  const summary = mode === 'summary';
 
   // Title
-  const titleText = scoped
+  const titleText = (scoped
     ? `ECU Analysis Report — ${rep.scopeNode}`
-    : 'CAN/LIN Log Analysis Report';
+    : 'CAN/LIN Log Analysis Report') + (summary ? ' (Summary)' : '');
   body.push(wPara(wRun(titleText, { bold: true, size: 44 }), { spacingAfter: 60 }));
   const sub = `${rep.logName || 'log'} · ${channelLabel(rep.bus, rep.channel)} · ${rep.generatedAt.toLocaleString()}`;
   body.push(wPara(wRun(sub, { color: '666666', size: 20 }), { spacingAfter: scoped ? 60 : 200 }));
@@ -2074,18 +2246,24 @@ function buildReportDocxParts(rep) {
   // ---- Summary section ----
   body.push(wHeading('Summary', 1));
   const totalBreaks = rep.counterReports.reduce((s, r) => s + r.breaks.length, 0);
+  const totalGaps = rep.counterReports.reduce((s, r) => s + (r.gapSteps || 0), 0);
   const totalCrcErrors = rep.crcReports.reduce((s, r) => s + r.mismatchCount, 0);
   const dur = (rep.logStart != null && rep.logEnd != null && Number.isFinite(rep.logStart) && Number.isFinite(rep.logEnd))
     ? (rep.logEnd - rep.logStart) : null;
   const summaryRows = [
     ['Log file', rep.logName || '—'],
-    ['DBC file', rep.dbcName || '—'],
+    ['Database file', rep.dbcName || '—'],
     ['Bus / Channel', channelLabel(rep.bus, rep.channel)],
     ...(scoped ? [
       ['ECU (transmitter)', rep.scopeNode],
       ['Transmitted messages', String(rep.nodeReport.total)],
       ['Observed / Missing', `${rep.nodeReport.observedCount} / ${rep.nodeReport.missingCount}`],
-      ['ECU health score', `${rep.nodeReport.health} (${rep.nodeReport.status})`],
+      ['ECU health score', `${rep.nodeReport.health} (${rep.nodeReport.status}) — ${healthBreakdownText(rep.nodeReport)}`],
+      ...(rep.nodeReport.rx && rep.nodeReport.rx.total ? [
+        ['Rx messages (DBC)', String(rep.nodeReport.rx.total)],
+        ['Rx received on bus', `${rep.nodeReport.rx.received} / ${rep.nodeReport.rx.total} (${Math.round(rep.nodeReport.rx.received / rep.nodeReport.rx.total * 100)}%)`],
+        ['Rx fault-free (of received)', { runs: ffRuns(rep.nodeReport.rx), mono: false }],
+      ] : []),
       ['Frames from this ECU', rep.totalFrames.toLocaleString()],
     ] : [
       ['Total frames', rep.totalFrames.toLocaleString()],
@@ -2099,10 +2277,41 @@ function buildReportDocxParts(rep) {
     ['Cycle-time violations', String(rep.violations.length)],
     ['E2E protected messages', String(rep.e2eList.length)],
     ['Counter sequence breaks', String(totalBreaks)],
+    ...(totalGaps ? [['Log gaps (frames absent from log, counter consistent — not breaks)', String(totalGaps)]] : []),
     ['CRC (E2E P02) errors', String(totalCrcErrors)],
-  ].map(([k, v]) => [{ t: k, mono: false, bold: true }, { t: v, mono: false }]);
+  ].map(([k, v]) => [{ t: k, mono: false, bold: true }, (v && typeof v === 'object') ? v : { t: v, mono: false }]);
   body.push(wTable(['Metric', 'Value'], summaryRows, [3600, 5760]));
   body.push(wPara(''));
+
+  if (summary) {
+    // ---- Key findings: one line per problem area, plain language ----
+    const RED = 'B71C1C', GREEN = '2E7D32';
+    const findings = [];
+    const sumEv = rep.violations.reduce((s, v) => s + (v.runs ? v.runs.length : 0), 0);
+    const brokenCnt = rep.counterReports.filter(r => r.breaks.length);
+    const badCrc = rep.crcReports.filter(r => r.mismatchCount);
+    if (rep.missing.length) {
+      const sp = rep.missing.filter(m => m.sendClass === 'Spontaneous').length;
+      const cyc = rep.missing.length - sp;
+      findings.push([cyc ? RED : '666666', `${rep.missing.length} defined message(s) never appeared on the bus — ${cyc} cyclic${cyc ? ' (expected periodically: likely a fault)' : ''}, ${sp} spontaneous (event-driven, may simply not have been triggered).`]);
+    }
+    if (!scoped && rep.unknown.length) findings.push([RED, `${rep.unknown.length} message ID(s) on the bus are not defined in the database.`]);
+    if (!scoped && rep.errors.length) findings.push([RED, `${rep.errors.length.toLocaleString()} error frame(s) on the bus.`]);
+    if (rep.violations.length) findings.push([RED, `${rep.violations.length} message(s) broke their cycle time (±10%), ${sumEv.toLocaleString()} out-of-tolerance interval(s) in total.`]);
+    if (brokenCnt.length) findings.push([RED, `${brokenCnt.length} E2E message(s) with counter sequence breaks (${totalBreaks.toLocaleString()} in total).`]);
+    if (badCrc.length) findings.push([RED, `${badCrc.length} E2E P02 message(s) with CRC errors (${totalCrcErrors.toLocaleString()} in total).`]);
+    if (!scoped) {
+      const sick = (rep.nodeReports || []).filter(n => n.status === 'critical' || n.status === 'silent' || n.status === 'degraded');
+      if (sick.length) findings.push([RED, `ECUs needing attention: ${sick.map(n => `${n.node} (${n.status})`).join(', ')}.`]);
+    }
+    body.push(wHeading('Key Findings', 1));
+    if (!findings.length) {
+      body.push(wPara(wRun('No issues found: every defined message was present, on time, and passed counter / CRC checks.', { color: GREEN })));
+    } else {
+      for (const [col, txt] of findings) body.push(wPara(wRun('•  ' + txt, { color: col }), { spacingAfter: 60 }));
+    }
+    body.push(wPara(''));
+  }
 
   // ---- Missing messages ----
   body.push(wHeading(scoped ? `Missing Messages — transmitted by ${rep.scopeNode}` : 'Defined-but-Missing Messages', 1));
@@ -2111,10 +2320,18 @@ function buildReportDocxParts(rep) {
       ? `All messages transmitted by ${rep.scopeNode} were observed on this channel.`
       : 'All DBC-defined messages were observed on this channel.', { color: '2E7D32' })));
   } else {
-    const rows = rep.missing.map(m => [
-      toHex(m.id, m.ext), m.name || '—', String(m.dlc), m.cycleTime ? m.cycleTime + ' ms' : '—', m.transmitter || '—',
+    const order = { 'Cyclic': 0, 'Cyclic + Spontaneous': 1, 'Cyclic if active': 2, 'Spontaneous': 3 };
+    const sorted = rep.missing.slice().sort((a, b) => ((order[a.sendClass] ?? 9) - (order[b.sendClass] ?? 9)) || (a.id - b.id));
+    const sendCol = { 'Cyclic': 'B71C1C', 'Spontaneous': '666666' };
+    const rows = sorted.map(m => [
+      toHex(m.id, m.ext), m.name || '—',
+      { t: m.sendClass || '—', color: sendCol[m.sendClass] || 'C77D2E', bold: m.sendClass === 'Cyclic' },
+      String(m.dlc), m.cycleTime ? m.cycleTime + ' ms' : '—', m.transmitter || '—',
     ]);
-    body.push(wTable(['ID', 'Message', 'DLC', 'Cycle', 'Transmitter'], rows, [1400, 3360, 800, 1200, 2000]));
+    const nSp = rep.missing.filter(m => m.sendClass === 'Spontaneous').length;
+    body.push(wPara(wRun(`${rep.missing.length - nSp} cyclic / ${nSp} spontaneous. Spontaneous messages are event-driven, so their absence is not necessarily a fault.`,
+      { color: '666666', size: 18 })));
+    body.push(wTable(['ID', 'Message', 'Send type', 'DLC', 'Cycle', 'Transmitter'], rows, [1300, 2700, 1700, 700, 1100, 1860]));
   }
   body.push(wPara(''));
 
@@ -2143,10 +2360,12 @@ function buildReportDocxParts(rep) {
       v.worstDelta.toFixed(2) + ' ms', '±' + v.worstDeviation.toFixed(0) + '%',
       String(v.runs ? v.runs.length : '—'),
     ]);
-    body.push(wTable(['ID', 'Message', 'Nominal', 'Worst Δ', 'Deviation', 'Violations'], rows, [1300, 2860, 1100, 1400, 1300, 800]));
+    body.push(wPara(wRun('Worst Δt = the single most out-of-tolerance interval measured for the message; Max deviation = its distance from the nominal cycle, |Δt − nominal| ÷ nominal.',
+      { color: '666666', size: 18 }), { spacingAfter: 40 }));
+    body.push(wTable(['ID', 'Message', 'Nominal', 'Worst Δt', 'Max deviation', 'Violations'], rows, [1300, 2660, 1100, 1300, 1500, 900]));
 
-    // Detail: every individual out-of-tolerance Δt
-    for (const v of rep.violations.filter(x => x.runs && x.runs.length)) {
+    // Detail: every individual out-of-tolerance Δt (full report only)
+    for (const v of (summary ? [] : rep.violations.filter(x => x.runs && x.runs.length))) {
       body.push(wPara(wRun(`${v.idHex} ${v.name} — ${v.runs.length} violation(s), nominal ${v.nominal} ms`, { bold: true, size: 22 }),
         { spacingAfter: 40 }));
       const vrows = v.runs.slice(0, 100).map(r => [
@@ -2164,7 +2383,25 @@ function buildReportDocxParts(rep) {
 
   // ---- E2E inventory ----
   body.push(wHeading('E2E Protected Message Inventory', 1));
-  if (rep.e2eList.length === 0) {
+  if (summary && rep.e2eList.length) {
+    const obs = rep.e2eList.filter(e => e.observed).length;
+    const notSeen = rep.e2eList.filter(e => !e.observed).sort((a, b) => a.id - b.id);
+    body.push(wPara(
+      wRun(`${rep.e2eList.length} E2E-protected message(s) in the database — `) +
+      wRun(`${obs} observed`, { color: '2E7D32', bold: true }) +
+      (notSeen.length ? wRun(', ') + wRun(`${notSeen.length} not observed`, { color: 'B71C1C', bold: true }) : '') +
+      wRun(' on this channel.')));
+    if (notSeen.length) {
+      body.push(wPara(wRun('E2E-protected messages not observed on the bus:', { bold: true, size: 18 }), { spacingAfter: 40 }));
+      body.push(wTable(['ID', 'Message', 'Transmitter', 'Send type', 'Cycle', 'Profile'],
+        notSeen.map(e => [
+          e.idHex, e.name || '—', e.transmitter || '—',
+          { t: e.sendClass || '—', color: e.sendClass === 'Spontaneous' ? '666666' : 'B71C1C' },
+          e.cycleTime ? e.cycleTime + ' ms' : '—',
+          e.profile || '—',
+        ]), [1200, 2700, 1700, 1500, 900, 1360]));
+    }
+  } else if (rep.e2eList.length === 0) {
     body.push(wPara(wRun('No E2E-protected messages detected in the DBC.', { color: '888888' })));
   } else {
     const rows = rep.e2eList.map(e => [
@@ -2181,24 +2418,34 @@ function buildReportDocxParts(rep) {
   if (rep.counterReports.length === 0) {
     body.push(wPara(wRun('No counter signals were analyzed on this channel.', { color: '888888' })));
   } else {
-    const rows = rep.counterReports.map(r => [
+    const cntList = summary ? rep.counterReports.filter(r => r.breaks.length) : rep.counterReports;
+    if (summary) {
+      const clean = rep.counterReports.length - cntList.length;
+      body.push(wPara(
+        wRun(`${rep.counterReports.length} counter(s) checked`, { color: '000000', bold: true }) + wRun(' — ') +
+        wRun(`${cntList.length} with breaks`, { color: 'B71C1C', bold: true }) + wRun(', ') +
+        wRun(`${clean} clean`, { color: '2E7D32', bold: true }) + wRun('.')));
+    }
+    const rows = cntList.map(r => [
       r.idHex, r.name || '—', r.signalName || '—',
       String(r.totalSamples),
       (r.breaks.length
         ? { t: String(r.breaks.length), color: 'B71C1C', bold: true }
         : { t: '0', color: '2E7D32' }),
     ]);
-    body.push(wTable(['ID', 'Message', 'Counter signal', 'Samples', 'Breaks'], rows, [1300, 2860, 2200, 1100, 1300]));
+    if (rows.length) body.push(wTable(['ID', 'Message', 'Counter signal', 'Samples', 'Breaks'], rows, [1300, 2860, 2200, 1100, 1300]));
 
-    // Detail for messages that have breaks
-    for (const r of rep.counterReports.filter(x => x.breaks.length)) {
+    // Detail for messages that have breaks (full report only)
+    for (const r of (summary ? [] : rep.counterReports.filter(x => x.breaks.length))) {
       body.push(wPara(wRun(`${r.idHex} ${r.name} — ${r.breaks.length} break(s)`, { bold: true, size: 22 }),
         { spacingAfter: 40 }));
       const brows = r.breaks.slice(0, 100).map(b => [
         b.kind, String(b.prevValue) + ' → ' + String(b.currValue),
+        b.dtMs != null ? b.dtMs.toFixed(2) + ' ms' : '—',
         fmtTs(b.currTs),
+        { t: (b.prevRaw || '—') + '  /  ' + (b.currRaw || '—'), size: 14 },
       ]);
-      body.push(wTable(['Type', 'Transition', 'Timestamp'], brows, [2000, 4000, 3360]));
+      body.push(wTable(['Type', 'Transition', 'Δt', 'Timestamp', 'Raw (prev / this)'], brows, [1000, 1300, 1100, 1900, 4060]));
       if (r.breaks.length > 100) body.push(wPara(wRun(`+${r.breaks.length - 100} more breaks`, { color: '888888' })));
       body.push(wPara(''));
     }
@@ -2210,16 +2457,24 @@ function buildReportDocxParts(rep) {
   if (rep.crcReports.length === 0) {
     body.push(wPara(wRun('No E2E Profile 2 messages with CRC data on this channel.', { color: '888888' })));
   } else {
-    const rows = rep.crcReports.map(r => [
+    const crcList = summary ? rep.crcReports.filter(r => r.mismatchCount) : rep.crcReports;
+    if (summary) {
+      const clean = rep.crcReports.length - crcList.length;
+      body.push(wPara(
+        wRun(`${rep.crcReports.length} P02 message(s) validated`, { color: '000000', bold: true }) + wRun(' — ') +
+        wRun(`${crcList.length} with CRC errors`, { color: 'B71C1C', bold: true }) + wRun(', ') +
+        wRun(`${clean} all valid`, { color: '2E7D32', bold: true }) + wRun('.')));
+    }
+    const rows = crcList.map(r => [
       r.idHex, r.name || '—', r.crcSignalName || '—',
       String(r.checked),
       (r.mismatchCount
         ? { t: String(r.mismatchCount), color: 'B71C1C', bold: true }
         : { t: '0', color: '2E7D32' }),
     ]);
-    body.push(wTable(['ID', 'Message', 'CRC signal', 'Checked', 'Errors'], rows, [1300, 2860, 2200, 1100, 1300]));
+    if (rows.length) body.push(wTable(['ID', 'Message', 'CRC signal', 'Checked', 'Errors'], rows, [1300, 2860, 2200, 1100, 1300]));
 
-    for (const r of rep.crcReports.filter(x => x.mismatchCount)) {
+    for (const r of (summary ? [] : rep.crcReports.filter(x => x.mismatchCount))) {
       body.push(wPara(wRun(`${r.idHex} ${r.name} — ${r.mismatchCount} CRC error(s)`, { bold: true, size: 22 }),
         { spacingAfter: 40 }));
       const mrows = r.mismatches.slice(0, 100).map(mm => [
@@ -2239,11 +2494,24 @@ function buildReportDocxParts(rep) {
 
   // ---- ECU / Node health ----
   const nodeReports = rep.nodeReports || [];
-  body.push(wHeading(scoped ? `Message Detail — ${rep.scopeNode}` : 'ECU / Node Health', 1));
+  body.push(wHeading(scoped ? `Message Detail — ${rep.scopeNode}` : 'ECU / Node Health (Tx Messages)', 1));
+  if (!scoped) {
+    body.push(wPara(wRun('Health is assessed on the messages each ECU transmits (Tx). Messages an ECU receives are covered separately in ECU Rx Coverage below.',
+      { color: '666666', size: 18, bold: true }), { spacingAfter: 80 }));
+  }
+  if (nodeReports.length) {
+    body.push(wPara(wRun('How the health score is calculated', { bold: true, size: 20 }), { spacingAfter: 40 }));
+    body.push(wPara(wRun(HEALTH_METHOD.intro, { size: 18 }), { spacingAfter: 60 }));
+    body.push(wTable(['Problem', 'Deduction', 'Limit'],
+      HEALTH_METHOD.rules.map(([a, b, c]) => [{ t: a, mono: false, bold: true }, { t: b, mono: false }, { t: c, mono: false }]),
+      [2600, 5000, 1760]));
+    body.push(wPara(wRun(HEALTH_METHOD.status, { size: 18 }), { spacingAfter: 40 }));
+    body.push(wPara(wRun(HEALTH_METHOD.note, { size: 18, color: '666666' }), { spacingAfter: 160 }));
+  }
   if (nodeReports.length === 0) {
     body.push(wPara(wRun('No transmitting ECUs found in the DBC.', { color: '888888' })));
   } else {
-    const statusColor = { healthy: '2E7D32', degraded: 'C77D2E', critical: 'B71C1C', silent: 'B71C1C' };
+    const statusColor = { healthy: '2E7D32', degraded: 'C77D2E', critical: 'B71C1C', silent: 'B71C1C', 'rx-only': '666666' };
     // Whole-log: show the summary table across all ECUs. Scoped: skip it (the
     // summary section above already carries this ECU's headline numbers).
     if (!scoped) {
@@ -2257,10 +2525,84 @@ function buildReportDocxParts(rep) {
       body.push(wTable(['ECU', 'Seen', 'Missing', 'Timing', 'Breaks', 'CRC', 'Health'],
         nrows, [2200, 1100, 1100, 1100, 1100, 900, 1860]));
       body.push(wPara(''));
+
+      // How the score was reached, per ECU
+      body.push(wHeading('Health Score Breakdown', 2));
+      body.push(wTable(['ECU', 'Missing', 'CRC', 'Counter', 'Timing', 'Score'],
+        nodeReports.filter(n => n.penalties && n.status !== 'rx-only').map(n => [
+          { t: n.node, mono: false, bold: true },
+          n.penalties.missing ? '−' + fmtPts(n.penalties.missing) : '0',
+          n.penalties.crc ? '−' + fmtPts(n.penalties.crc) : '0',
+          n.penalties.counter ? '−' + fmtPts(n.penalties.counter) : '0',
+          n.penalties.timing ? '−' + fmtPts(n.penalties.timing) : '0',
+          { t: `${n.health} · ${n.status}`, color: statusColor[n.status] || '444444', bold: true },
+        ]), [2600, 1300, 1100, 1300, 1200, 1860]));
+
+      // Reading guide under the breakdown table, with a worked example taken
+      // from the first (worst-scoring) ECU so the numbers match the table.
+      {
+        const NOTE = { color: '555555', size: 18 };
+        body.push(wPara(wRun('How to read this table', { bold: true, size: 18 }), { spacingAfter: 40 }));
+        body.push(wPara(wRun('This table shows where each ECU lost points. Every ECU starts at 100; each column is the number of points deducted for that kind of problem (0 = no problem found). The score is 100 minus all deductions, rounded.', NOTE), { spacingAfter: 40 }));
+        body.push(wPara(wRun('Missing is proportional (share of the ECU\'s transmitted messages not seen in the log × 60), so it can be a fraction. CRC (max −20), Counter (max −12) and Timing (max −8) stop at their limit after a few faults: a value at the limit means "many faults", not an exact count — the actual numbers are in the ECU / Node Health (Tx Messages) table above.', NOTE), { spacingAfter: 40 }));
+        const ex = nodeReports.find(n => n.penalties && n.status !== 'rx-only' &&
+          (n.penalties.missing + n.penalties.crc + n.penalties.counter + n.penalties.timing) > 0);
+        if (ex) {
+          const p = ex.penalties;
+          const parts = [['Missing', p.missing], ['CRC', p.crc], ['Counter', p.counter], ['Timing', p.timing]]
+            .filter(([, v]) => v > 0).map(([k, v]) => `${fmtPts(v)} (${k})`);
+          body.push(wPara(wRun(`Example — ${ex.node}: 100 − ${parts.join(' − ')} = ${ex.health}, i.e. ${ex.status}.`, NOTE), { spacingAfter: 40 }));
+        }
+      }
+      body.push(wPara(''));
+
+      // Rx coverage overview across all ECUs
+      const rxNodes = nodeReports.filter(n => n.rx && n.rx.total);
+      if (rxNodes.length) {
+        body.push(wHeading('ECU Rx Coverage', 1));
+        body.push(wPara(wRun('Messages each ECU must receive according to the DBC (signal receivers), how many were present on the bus, and how many of the received ones were fault-free (no cycle-time violation, counter break or CRC error). Fault-free is shown as fault-free / received.', { color: '666666', size: 18 })));
+        const rrows = rxNodes.map(n => {
+          const pct = (x) => Math.round(x / n.rx.total * 100) + '%';
+          return [
+            { t: n.node, mono: false, bold: true },
+            String(n.rx.total),
+            `${n.rx.received} (${pct(n.rx.received)})`,
+            { t: `${n.rx.missing} (${pct(n.rx.missing)})`, color: n.rx.missing ? 'B71C1C' : undefined },
+            { runs: ffRuns(n.rx) },
+            { t: String(n.rx.faulty), color: n.rx.faulty ? 'B71C1C' : undefined },
+          ];
+        });
+        body.push(wTable(['ECU', 'Rx (DBC)', 'Received', 'Not received', 'Fault-free / Received', 'Faulty'],
+          rrows, [2200, 1100, 1500, 1600, 1660, 1300]));
+        body.push(wPara(''));
+      }
     }
 
-    // Per-ECU message detail
-    for (const n of nodeReports) {
+    if (summary && scoped) {
+      const n = nodeReports[0];
+      const bad = n.messages.filter(m => !m.observed || m.cycleViolation || m.counterBreaks || m.crcErrors);
+      body.push(wPara(wRun(bad.length
+        ? `${bad.length} of ${n.messages.length} transmitted message(s) missing or faulty:`
+        : `All ${n.messages.length} transmitted message(s) seen and fault-free.`,
+        { color: bad.length ? 'B71C1C' : '2E7D32', bold: true })));
+      if (bad.length) {
+        body.push(wTable(['ID', 'Message', 'Cycle', 'Problem'], bad.map(m => {
+          const p = [];
+          if (!m.observed) p.push('missing');
+          if (m.cycleViolation) p.push('timing');
+          if (m.counterBreaks) p.push(m.counterBreaks + ' counter break(s)');
+          if (m.crcErrors) p.push(m.crcErrors + ' CRC');
+          return [m.idHex, m.name, m.cycleTime ? m.cycleTime + ' ms' : '—', { t: p.join(', '), color: 'B71C1C' }];
+        }), [1300, 3500, 1200, 3360]));
+      }
+      if (n.rx && n.rx.total) {
+        body.push(wPara(wRun(`Rx: ${n.rx.received}/${n.rx.total} received · ${n.rx.missing}/${n.rx.total} not received · `) +
+          ffRuns(n.rx, ' fault-free of received').map(r => wRun(r.t, r)).join('')));
+      }
+      body.push(wPara(''));
+    }
+    // Per-ECU message detail (full report only)
+    for (const n of (summary ? [] : nodeReports)) {
       if (!scoped) {
         body.push(wPara(wRun(`${n.node} — ${n.observedCount}/${n.total} messages observed · health ${n.health} (${n.status})`,
           { bold: true, size: 22 }), { spacingAfter: 40 }));
@@ -2276,9 +2618,33 @@ function buildReportDocxParts(rep) {
           { t: faults.length ? faults.join(', ') : '—', color: faults.length ? 'B71C1C' : '888888' },
         ];
       });
-      body.push(wTable(['ID', 'Message', 'DLC', 'Cycle', 'Status', 'Faults'],
-        mrows, [1300, 2800, 800, 1200, 1300, 1960]));
-      body.push(wPara(''));
+      if (n.messages.length) {
+        body.push(wTable(['ID', 'Message', 'DLC', 'Cycle', 'Status', 'Faults'],
+          mrows, [1300, 2800, 800, 1200, 1300, 1960]));
+        body.push(wPara(''));
+      }
+
+      // Rx detail for this ECU
+      if (n.rx && n.rx.total) {
+        body.push(wPara(wRun(`${n.node} — Rx: ${n.rx.received}/${n.rx.total} received · `, { bold: true, size: 20 }) +
+          ffRuns(n.rx, ' fault-free of received').map(r => wRun(r.t, { ...r, size: 20, bold: true })).join(''), { spacingAfter: 40 }));
+        const xrows = n.rx.messages.map(m => {
+          const faults = [];
+          if (m.cycleViolations) faults.push(m.cycleViolations + ' timing');
+          if (m.counterBreaks) faults.push(m.counterBreaks + ' counter');
+          if (m.crcErrors) faults.push(m.crcErrors + ' CRC');
+          return [
+            m.idHex, m.name, m.transmitter || '—',
+            m.cycleTime ? m.cycleTime + ' ms' : '—',
+            { t: !m.observed ? 'not received' : (m.healthy ? 'OK' : 'faulty'),
+              color: m.healthy ? '2E7D32' : 'B71C1C' },
+            { t: faults.length ? faults.join(', ') : '—', color: faults.length ? 'B71C1C' : '888888' },
+          ];
+        });
+        body.push(wTable(['ID', 'Rx message', 'From', 'Cycle', 'Status', 'Faults'],
+          xrows, [1200, 2600, 1500, 1000, 1300, 1760]));
+        body.push(wPara(''));
+      }
     }
   }
 
@@ -2339,21 +2705,28 @@ function buildReportDocxParts(rep) {
 }
 
 /* Generate the .docx for a given (possibly node-scoped) report and download it. */
-function generateAndDownloadDocx(rep, nodeName) {
+function generateAndDownloadDocx(rep, nodeName, mode) {
+  mode = mode === 'summary' ? 'summary' : 'full';
   try {
     const scopedRep = nodeName ? scopeReportToNode(rep, nodeName) : rep;
-    const parts = buildReportDocxParts(scopedRep);
+    const parts = buildReportDocxParts(scopedRep, mode);
     const zipped = zipStore(parts);
+    // Only letters, digits, space . _ - in file names (anything else can be
+    // rewritten by the OS / browser on save).
+    const safe = (x) => String(x).replace(/[^\p{L}\p{N} ._-]+/gu, '_').replace(/_+/g, '_').replace(/^[_ .]+|[_ .]+$/g, '');
     const logBase = rep.logName ? rep.logName.replace(/\.[^.]+$/, '') : 'can_log';
-    const baseName = nodeName
-      ? `${logBase}_${nodeName}_analysis`
-      : `${logBase}_analysis`;
+    // e.g.  trace01_CAN2_Body_CAN_BDCC_V2_analysis_summary.docx
+    const nameParts = [logBase, `${rep.bus}${rep.channel}`];
+    if (rep.networkName) nameParts.push(rep.networkName);
+    if (nodeName) nameParts.push(nodeName);
+    const baseName = nameParts.map(safe).filter(Boolean).join('_') + '_analysis' + (mode === 'summary' ? '_summary' : '_full');
     downloadBlob(new Blob([zipped], {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     }), baseName + '.docx');
+    const what = mode === 'summary' ? 'Summary' : 'Full';
     showToast(nodeName
-      ? `Exported ECU report for ${nodeName}.`
-      : 'Analysis exported as Word document.');
+      ? `${what} ECU report exported for ${nodeName}.`
+      : `${what} report exported as Word document.`);
   } catch (e) {
     showToast('DOCX export failed: ' + e.message);
   }
@@ -2366,8 +2739,7 @@ function exportReportDocx() {
   if (!rep) { showToast('Run an analysis first, then export.'); return; }
 
   const nodes = (rep.nodeReports || []);
-  // No ECUs to scope to → just export the whole-log report directly.
-  if (nodes.length === 0) { generateAndDownloadDocx(rep, null); return; }
+  let mode = State.exportMode || 'full';
 
   // Build the modal
   const overlay = document.createElement('div');
@@ -2395,7 +2767,18 @@ function exportReportDocx() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <p class="export-modal-desc">Choose the scope of the report. An ECU report restricts the missing, cycle-time, counter and CRC sections to the messages that ECU transmits.</p>
+      <div class="export-fmt-label">Format</div>
+      <div class="export-format">
+        <button class="export-fmt" data-fmt="full">
+          <span class="fmt-title">Full report</span>
+          <span class="fmt-sub">Every section with event-by-event detail: each cycle violation, counter break and CRC mismatch, each ECU's message list.</span>
+        </button>
+        <button class="export-fmt" data-fmt="summary">
+          <span class="fmt-title">Summary report</span>
+          <span class="fmt-sub">Headline numbers, key findings and one row per affected message — no sequence-by-sequence detail.</span>
+        </button>
+      </div>
+      <p class="export-modal-desc">Then choose the scope.${nodes.length ? ' An ECU report restricts the missing, cycle-time, counter and CRC sections to the messages that ECU transmits.' : ''}</p>
       <button class="export-choice export-whole" data-node="">
         <span class="export-choice-main">
           <span class="export-choice-title">Whole log</span>
@@ -2403,8 +2786,8 @@ function exportReportDocx() {
         </span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
       </button>
-      <div class="export-modal-divider"><span>or a specific ECU</span></div>
-      <div class="export-ecu-list">${nodeButtons}</div>
+      ${nodes.length ? `<div class="export-modal-divider"><span>or a specific ECU</span></div>
+      <div class="export-ecu-list">${nodeButtons}</div>` : ''}
     </div>`;
 
   document.body.appendChild(overlay);
@@ -2415,12 +2798,16 @@ function exportReportDocx() {
   document.addEventListener('keydown', function esc(e) {
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); }
   });
+  const fmtBtns = overlay.querySelectorAll('.export-fmt');
+  const paintFmt = () => fmtBtns.forEach(b => b.classList.toggle('active', b.dataset.fmt === mode));
+  fmtBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.fmt; State.exportMode = mode; paintFmt(); }));
+  paintFmt();
   overlay.querySelectorAll('.export-choice').forEach(btn => {
     btn.addEventListener('click', () => {
       const node = btn.getAttribute('data-node') || null;
       close();
       // Defer so the modal is gone before the (sync) generation work runs.
-      setTimeout(() => generateAndDownloadDocx(rep, node), 30);
+      setTimeout(() => generateAndDownloadDocx(rep, node, mode), 30);
     });
   });
 }
@@ -2455,148 +2842,348 @@ function readFileAsArrayBuffer(file) {
    0.001234 1  100x  Rx  d 8 11 22 33 44 55 66 77 88
    0.005678 2  ErrorFrame
    ===================================================================== */
-function parseAsc(text) {
-  const frames = [];
-  const lines = text.split(/\r?\n/);
-  let inHeader = true;
+/* Generic (tolerant) parse of ONE trimmed ASC line — LIN, CAN FD, error
+   frames, unusual layouts. Pushes into `frames`. The fast path below handles
+   the common classic-CAN data line without ever coming here. */
+function ascGenericLine(frames, line) {
+  const tokens = line.split(/\s+/);
+  if (tokens.length < 2) return;
 
-  for (let idx = 0; idx < lines.length; idx++) {
-    const raw = lines[idx];
-    if (!raw) continue;
-    const line = raw.trim();
-    if (!line) continue;
+  const ts = parseFloat(tokens[0]);
+  if (!Number.isFinite(ts)) return;
 
-    // Skip header / metadata lines
-    if (inHeader) {
-      if (/^(date|base|internal events|no internal events|Begin Triggerblock|\/\/)/i.test(line)) {
-        continue;
-      }
-      // header ends once we hit a numeric timestamp line
-      if (!/^[\d.]+\s/.test(line)) continue;
-      inHeader = false;
-    }
+  // ---------- LIN line detection ----------
+  // Vector LIN ASC formats vary; common forms:
+  //   "0.123 Li 1 3D Rx d 8 11 22 ..."          (older "Li" prefix)
+  //   "0.123 LIN 1 3D Rx d 8 11 22 ..."         (newer "LIN")
+  //   "0.123 1 LIN 3D Rx d 8 11 22 ..."         (channel-first style)
+  //   LIN events also exist (WakeUp / Sleep / Error) but we only treat
+  //   real frames as data.
+  let busTag = null;
+  let chTokIdx = -1;
+  if (/^(Li|LIN)$/i.test(tokens[1]) && tokens.length >= 4) {
+    busTag = 'LIN'; chTokIdx = 2;
+  } else if (/^(Li|LIN)$/i.test(tokens[2] || '') && tokens.length >= 5) {
+    busTag = 'LIN'; chTokIdx = 1;
+  }
 
-    const tokens = line.split(/\s+/);
-    if (tokens.length < 2) continue;
+  if (busTag === 'LIN') {
+    const channel = parseInt(tokens[chTokIdx], 10);
+    if (!Number.isFinite(channel)) return;
 
-    const ts = parseFloat(tokens[0]);
-    if (!Number.isFinite(ts)) continue;
-
-    // ---------- LIN line detection ----------
-    // Vector LIN ASC formats vary; common forms:
-    //   "0.123 Li 1 3D Rx d 8 11 22 ..."          (older "Li" prefix)
-    //   "0.123 LIN 1 3D Rx d 8 11 22 ..."         (newer "LIN")
-    //   "0.123 1 LIN 3D Rx d 8 11 22 ..."         (channel-first style)
-    //   LIN events also exist (WakeUp / Sleep / Error) but we only treat
-    //   real frames as data.
-    let busTag = null;
-    let chTokIdx = -1;
-    if (/^(Li|LIN)$/i.test(tokens[1]) && tokens.length >= 4) {
-      busTag = 'LIN'; chTokIdx = 2;
-    } else if (/^(Li|LIN)$/i.test(tokens[2] || '') && tokens.length >= 5) {
-      busTag = 'LIN'; chTokIdx = 1;
-    }
-
-    if (busTag === 'LIN') {
-      const channel = parseInt(tokens[chTokIdx], 10);
-      if (!Number.isFinite(channel)) continue;
-
-      // Find ID token (the next token after the bus/channel pair).
-      const idIdx = (chTokIdx === 2) ? 3 : 2;          // depends on order
-      // If layout is "ts LIN ch id dir d dlc ..." idIdx=3 (chTokIdx=2)
-      // If layout is "ts ch LIN id dir d dlc ..."  idIdx=3 too actually
-      const layoutA = (chTokIdx === 2); // "ts LIN ch ..."
-      const linIdTok = tokens[layoutA ? 3 : 3];
-      // We pick a robust path: scan forward for the first hex-id-like token.
-      let pos = layoutA ? 3 : 3;
-      while (pos < tokens.length && !/^[0-9A-Fa-f]+x?$/.test(tokens[pos])) pos++;
-      if (pos >= tokens.length) continue;
-      const idTok = tokens[pos];
-      const ext = idTok.endsWith('x');
-      const id = parseInt(ext ? idTok.slice(0, -1) : idTok, 16);
-      if (!Number.isFinite(id)) continue;
-
-      // Direction (optional)
-      const dirTok = tokens[pos + 1];
-      const dir = (dirTok === 'Tx' || dirTok === 'Rx') ? dirTok : null;
-
-      // DLC: typically after 'd' marker
-      let dlc = 0, dataStart = -1;
-      for (let i = pos + 1; i < tokens.length - 1; i++) {
-        if (tokens[i] === 'd' || tokens[i] === 'D') {
-          dlc = parseInt(tokens[i + 1], 10);
-          dataStart = i + 2;
-          break;
-        }
-      }
-      const data = [];
-      if (dataStart >= 0) {
-        for (let i = 0; i < dlc && dataStart + i < tokens.length; i++) {
-          const b = parseInt(tokens[dataStart + i], 16);
-          if (Number.isFinite(b)) data.push(b);
-        }
-      }
-
-      frames.push({
-        timestamp: ts, bus: 'LIN', channel,
-        id, idHex: toHex(id, false),
-        ext: false, dlc: dlc || data.length, dir, data, isError: false,
-      });
-      continue;
-    }
-
-    // ---------- CAN parsing (default) ----------
-    const channel = parseInt(tokens[1], 10);
-    if (!Number.isFinite(channel)) continue;
-
-    // Error frame
-    if (/ErrorFrame/i.test(line)) {
-      frames.push({
-        timestamp: ts, bus: 'CAN', channel,
-        id: null, idHex: null, ext: false, dlc: 0, dir: null, data: [],
-        isError: true,
-      });
-      continue;
-    }
-
-    // Skip status/log markers
-    if (/^(Statistic|J1939TP|CANFD)/i.test(tokens[2] || '')) continue;
-    if (tokens.length < 5) continue;
-
-    // Token 2 = ID, Token 3 = Rx/Tx, Token 4 = 'd', Token 5 = DLC
-    const idTok = tokens[2];
-    if (!idTok || !/^[0-9A-Fa-f]+x?$/.test(idTok)) continue;
+    // Find ID token (the next token after the bus/channel pair).
+    const idIdx = (chTokIdx === 2) ? 3 : 2;          // depends on order
+    // If layout is "ts LIN ch id dir d dlc ..." idIdx=3 (chTokIdx=2)
+    // If layout is "ts ch LIN id dir d dlc ..."  idIdx=3 too actually
+    const layoutA = (chTokIdx === 2); // "ts LIN ch ..."
+    const linIdTok = tokens[layoutA ? 3 : 3];
+    // We pick a robust path: scan forward for the first hex-id-like token.
+    let pos = layoutA ? 3 : 3;
+    while (pos < tokens.length && !/^[0-9A-Fa-f]+x?$/.test(tokens[pos])) pos++;
+    if (pos >= tokens.length) return;
+    const idTok = tokens[pos];
     const ext = idTok.endsWith('x');
-    const idStr = ext ? idTok.slice(0, -1) : idTok;
-    const id = parseInt(idStr, 16);
-    if (!Number.isFinite(id)) continue;
+    const id = parseInt(ext ? idTok.slice(0, -1) : idTok, 16);
+    if (!Number.isFinite(id)) return;
 
-    const dir = tokens[3];
-    if (dir !== 'Rx' && dir !== 'Tx') continue;
+    // Direction (optional)
+    const dirTok = tokens[pos + 1];
+    const dir = (dirTok === 'Tx' || dirTok === 'Rx') ? dirTok : null;
 
-    const tag = tokens[4];
-    let dlcIdx = 5;
-    if (tag !== 'd' && tag !== 'D') {
-      if (tag === 'r' || tag === 'R') continue;     // RTR — skip
-      dlcIdx = 4;
+    // DLC: typically after 'd' marker
+    let dlc = 0, dataStart = -1;
+    for (let i = pos + 1; i < tokens.length - 1; i++) {
+      if (tokens[i] === 'd' || tokens[i] === 'D') {
+        dlc = parseInt(tokens[i + 1], 10);
+        dataStart = i + 2;
+        break;
+      }
     }
-
-    const dlc = parseInt(tokens[dlcIdx], 10);
-    if (!Number.isFinite(dlc)) continue;
-
     const data = [];
-    for (let i = 0; i < dlc && (dlcIdx + 1 + i) < tokens.length; i++) {
-      const b = parseInt(tokens[dlcIdx + 1 + i], 16);
-      if (Number.isFinite(b)) data.push(b);
+    if (dataStart >= 0) {
+      for (let i = 0; i < dlc && dataStart + i < tokens.length; i++) {
+        const b = parseInt(tokens[dataStart + i], 16);
+        if (Number.isFinite(b)) data.push(b);
+      }
     }
 
     frames.push({
-      timestamp: ts, bus: 'CAN', channel,
-      id, idHex: toHex(id, ext),
-      ext, dlc, dir, data, isError: false,
+      timestamp: ts, bus: 'LIN', channel,
+      id, idHex: toHex(id, false),
+      ext: false, dlc: dlc || data.length, dir, data, isError: false,
     });
+    return;
   }
-  return frames;
+
+  // ---------- CAN FD line ----------
+  // Vector ASC CAN FD format:
+  //   <ts> CANFD <ch> <Rx|Tx> <ID>[x] [SymbolicName] <BRS> <ESI> <DLC(hex)> <DataLength> <D1..Dn> <duration> <length> <flags> <crc> ...
+  //   <ts> CANFD <ch> <Rx|Tx> ErrorFrame ...
+  if (/^CANFD$/i.test(tokens[1])) {
+    const ch = parseInt(tokens[2], 10);
+    if (!Number.isFinite(ch)) return;
+    if (/ErrorFrame/i.test(line)) {
+      frames.push({
+        timestamp: ts, bus: 'CAN', channel: ch,
+        id: null, idHex: null, ext: false, dlc: 0, dir: null, data: [],
+        isError: true, fd: true,
+      });
+      return;
+    }
+    const fdDir = tokens[3];
+    if (fdDir !== 'Rx' && fdDir !== 'Tx') return;
+    const fdIdTok = tokens[4];
+    if (!fdIdTok || !/^[0-9A-Fa-f]+x?$/i.test(fdIdTok)) return;
+    const fdExt = /x$/i.test(fdIdTok);
+    const fdId = parseInt(fdExt ? fdIdTok.slice(0, -1) : fdIdTok, 16);
+    if (!Number.isFinite(fdId)) return;
+    // Locate "<BRS> <ESI> <DLC> <DataLength>" — the symbolic name is
+    // optional, so try right after the ID first, then one token later.
+    let p = -1, fdLen = 0, fdDlc = 0, fdBrs = 0;
+    for (const cand of [5, 6]) {
+      const brs = tokens[cand], esi = tokens[cand + 1];
+      const dlcTok = tokens[cand + 2], lenTok = tokens[cand + 3];
+      if (!/^[01]$/.test(brs || '') || !/^[01]$/.test(esi || '')) continue;
+      if (!/^[0-9A-Fa-f]$/.test(dlcTok || '') || !/^\d+$/.test(lenTok || '')) continue;
+      const dl = parseInt(dlcTok, 16), ln = parseInt(lenTok, 10);
+      if (dlcToLen(dl) !== ln && !(dl <= 8 && ln === dl)) continue;
+      if (cand + 4 + ln > tokens.length) continue;
+      p = cand; fdLen = ln; fdDlc = dl; fdBrs = parseInt(brs, 10);
+      break;
+    }
+    if (p < 0) return;
+    const fdData = [];
+    for (let i = 0; i < fdLen; i++) {
+      const b = parseInt(tokens[p + 4 + i], 16);
+      if (!Number.isFinite(b)) break;
+      fdData.push(b);
+    }
+    frames.push({
+      timestamp: ts, bus: 'CAN', channel: ch,
+      id: fdId, idHex: toHex(fdId, fdExt),
+      ext: fdExt, dlc: fdLen, dir: fdDir, data: fdData, isError: false,
+      fd: true, brs: !!fdBrs, truncated: fdData.length < fdLen,
+    });
+    return;
+  }
+
+  // ---------- CAN parsing (default) ----------
+  const channel = parseInt(tokens[1], 10);
+  if (!Number.isFinite(channel)) return;
+
+  // Error frame (cheap substring pre-check before the regex on every line)
+  if (line.indexOf('rror') >= 0 && /ErrorFrame/i.test(line)) {
+    frames.push({
+      timestamp: ts, bus: 'CAN', channel,
+      id: null, idHex: null, ext: false, dlc: 0, dir: null, data: [],
+      isError: true,
+    });
+    return;
+  }
+
+  // Skip status/log markers
+  if (/^(Statistic|J1939TP|CANFD)/i.test(tokens[2] || '')) return;
+  if (tokens.length < 5) return;
+
+  // Token 2 = ID, Token 3 = Rx/Tx, Token 4 = 'd', Token 5 = DLC
+  const idTok = tokens[2];
+  if (!idTok || !/^[0-9A-Fa-f]+x?$/.test(idTok)) return;
+  const ext = idTok.endsWith('x');
+  const idStr = ext ? idTok.slice(0, -1) : idTok;
+  const id = parseInt(idStr, 16);
+  if (!Number.isFinite(id)) return;
+
+  const dir = tokens[3];
+  if (dir !== 'Rx' && dir !== 'Tx') return;
+
+  const tag = tokens[4];
+  let dlcIdx = 5;
+  if (tag !== 'd' && tag !== 'D') {
+    if (tag === 'r' || tag === 'R') return;     // RTR — skip
+    dlcIdx = 4;
+  }
+
+  const dlc = parseInt(tokens[dlcIdx], 10);
+  if (!Number.isFinite(dlc)) return;
+
+  const data = [];
+  for (let i = 0; i < dlc && (dlcIdx + 1 + i) < tokens.length; i++) {
+    const b = parseInt(tokens[dlcIdx + 1 + i], 16);
+    if (Number.isFinite(b)) data.push(b);
+  }
+
+  frames.push({
+    timestamp: ts, bus: 'CAN', channel,
+    id, idHex: toHex(id, ext),
+    ext, dlc, dir, data, isError: false,
+  });
+}
+
+/* FAST PATH — classic CAN data line, scanned in place with charCodeAt:
+     <ts> <ch> <id>[x] <Rx|Tx> d <dlc> <b0> … <bn> [anything after]
+   No trim/split/regex/substring per token, so almost no garbage. Returns
+   false (and touches nothing) the moment the line deviates from this exact
+   shape; the caller then uses the generic parser, which keeps every other
+   format (LIN, CAN FD, ErrorFrame, TxRq, RTR, events …) working as before. */
+const _HEXV = (() => {
+  const t = new Int8Array(128).fill(-1);
+  for (let c = 48; c <= 57; c++) t[c] = c - 48;
+  for (let c = 65; c <= 70; c++) t[c] = c - 55;
+  for (let c = 97; c <= 102; c++) t[c] = c - 87;
+  return t;
+})();
+function ascFastLine(frames, text, i, e) {
+  let c;
+  // skip leading blanks
+  while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+  // timestamp: digits with one dot
+  const t0 = i;
+  while (i < e && (((c = text.charCodeAt(i)) >= 48 && c <= 57) || c === 46)) i++;
+  if (i === t0 || i >= e) return false;
+  c = text.charCodeAt(i); if (c !== 32 && c !== 9) return false;
+  const ts = +text.substring(t0, i);
+  if (!(ts === ts)) return false;                       // NaN
+  while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+  // channel: decimal
+  let ch = 0, n = 0;
+  while (i < e && (c = text.charCodeAt(i)) >= 48 && c <= 57) { ch = ch * 10 + (c - 48); i++; n++; }
+  if (!n || i >= e) return false;
+  c = text.charCodeAt(i); if (c !== 32 && c !== 9) return false;
+  while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+  // id: hex, optional trailing 'x'
+  let id = 0, ext = false; n = 0;
+  while (i < e) {
+    c = text.charCodeAt(i);
+    const v = c < 128 ? _HEXV[c] : -1;
+    if (v < 0) break;
+    id = id * 16 + v; i++; n++;
+  }
+  if (!n || n > 8 || i >= e) return false;
+  c = text.charCodeAt(i);
+  if (c === 120) { ext = true; i++; if (i >= e) return false; c = text.charCodeAt(i); }
+  if (c !== 32 && c !== 9) return false;
+  while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+  // direction: exactly "Rx" or "Tx"
+  if (i + 2 >= e) return false;
+  const d0 = text.charCodeAt(i), d1 = text.charCodeAt(i + 1), d2 = text.charCodeAt(i + 2);
+  if (d1 !== 120 || (d2 !== 32 && d2 !== 9)) return false;
+  let dir;
+  if (d0 === 82) dir = 'Rx'; else if (d0 === 84) dir = 'Tx'; else return false;
+  i += 2;
+  while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+  // 'd' marker
+  if (i + 1 >= e) return false;
+  c = text.charCodeAt(i);
+  if (c !== 100 && c !== 68) return false;
+  c = text.charCodeAt(i + 1); if (c !== 32 && c !== 9) return false;
+  i += 1;
+  while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+  // dlc: decimal
+  let dlc = 0; n = 0;
+  while (i < e && (c = text.charCodeAt(i)) >= 48 && c <= 57) { dlc = dlc * 10 + (c - 48); i++; n++; }
+  if (!n || dlc > 64) return false;
+  // data bytes: exactly dlc tokens of 1–2 hex digits
+  const data = new Array(dlc);
+  for (let k = 0; k < dlc; k++) {
+    if (i >= e) return false;
+    c = text.charCodeAt(i); if (c !== 32 && c !== 9) return false;
+    while (i < e && ((c = text.charCodeAt(i)) === 32 || c === 9)) i++;
+    let b = 0, m = 0;
+    while (i < e) {
+      c = text.charCodeAt(i);
+      const v = c < 128 ? _HEXV[c] : -1;
+      if (v < 0) break;
+      b = b * 16 + v; i++; m++;
+    }
+    if (!m || m > 2) return false;
+    if (i < e) { c = text.charCodeAt(i); if (c !== 32 && c !== 9 && c !== 13) return false; }
+    data[k] = b;
+  }
+  frames.push({
+    timestamp: ts, bus: 'CAN', channel: ch,
+    id, idHex: toHex(id, ext),
+    ext, dlc, dir, data, isError: false,
+  });
+  return true;
+}
+
+/* Parse a block of ASC text [from, to) that contains only whole lines. */
+function ascParseBlock(st, text, from, to) {
+  let pos = from;
+  const frames = st.frames;
+  while (pos < to) {
+    let nl = text.indexOf('\n', pos);
+    if (nl < 0 || nl > to) nl = to;
+    if (!st.inHeader && ascFastLine(frames, text, pos, nl)) { pos = nl + 1; continue; }
+    const line = text.substring(pos, nl).trim();
+    pos = nl + 1;
+    if (!line) continue;
+    if (st.inHeader) {
+      if (/^(date|base|internal events|no internal events|Begin Triggerblock|\/\/)/i.test(line)) continue;
+      if (!/^[\d.]+\s/.test(line)) continue;       // header ends at the first timestamp line
+      st.inHeader = false;
+      if (ascFastLine(frames, line, 0, line.length)) continue;
+    }
+    ascGenericLine(frames, line);
+  }
+}
+
+/* Parse an ASC already in memory (kept for callers that have the text). */
+async function parseAsc(text, onProgress) {
+  const st = { inHeader: true, frames: [] };
+  const len = text.length;
+  const BLOCK = 1 << 20;                          // ~1 MB of text per slice
+  let pos = 0, lastYield = performance.now();
+  while (pos < len) {
+    let end = Math.min(len, pos + BLOCK);
+    if (end < len) { const nl = text.indexOf('\n', end); end = nl < 0 ? len : nl + 1; }
+    ascParseBlock(st, text, pos, end);
+    pos = end;
+    if (performance.now() - lastYield > 40) {
+      if (onProgress) onProgress(pos / len);
+      await yieldToBrowser();
+      lastYield = performance.now();
+    }
+  }
+  return st.frames;
+}
+
+/* STREAMING parse straight from the File: the file is read and decoded in
+   chunks and each chunk is parsed while the next one is being read, so
+   there is never one giant string of the whole log in memory and reading
+   overlaps parsing. */
+async function parseAscFile(file, onProgress) {
+  if (!file.stream || typeof TextDecoder === 'undefined') {
+    return parseAsc(await readFileAsText(file), onProgress);
+  }
+  const st = { inHeader: true, frames: [] };
+  const reader = file.stream().getReader();
+  const dec = new TextDecoder('utf-8');
+  let carry = '';
+  let readBytes = 0;
+  let lastYield = performance.now();
+  let pending = '';
+  const PARSE_AT = 1 << 20;                      // batch small stream chunks into ~1 MB
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) { readBytes += value.byteLength; pending += dec.decode(value, { stream: true }); }
+    if (done) pending += dec.decode();
+    if (pending.length >= PARSE_AT || done) {
+      const text = carry + pending;
+      pending = '';
+      const cut = done ? text.length : text.lastIndexOf('\n') + 1;
+      if (cut > 0) ascParseBlock(st, text, 0, cut);
+      carry = text.substring(cut);
+      if (performance.now() - lastYield > 40) {
+        if (onProgress) onProgress(readBytes / (file.size || 1));
+        await yieldToBrowser();
+        lastYield = performance.now();
+      }
+    }
+    if (done) break;
+  }
+  if (carry) ascParseBlock(st, carry, 0, carry.length);
+  return st.frames;
 }
 
 /* =====================================================================
@@ -2797,6 +3384,7 @@ const BLF_OBJ = {
   // CAN FD frames — CANoe writes these instead of CAN_MESSAGE2 on FD buses.
   CAN_FD_MESSAGE: 100,
   CAN_FD_MESSAGE_64: 101,
+  CAN_FD_ERROR_64: 104,
   // LIN v2 object types: real Vector enum numbers (Wireshark blf.h).
   // These were previously listed as 101-107, which both collided with
   // CAN_FD_MESSAGE_64 (101) and never matched a real log.
@@ -2870,7 +3458,7 @@ function dlcToLen(dlc) {
    glance whether frames are sitting in an object type we don't decode. */
 const BLF_TYPE_HIST = Object.create(null);
 
-function parseBlf(buffer) {
+function parseBlf(buffer, onProgress) {
   const u8 = new Uint8Array(buffer);
   if (u8.length < 144 || String.fromCharCode(u8[0],u8[1],u8[2],u8[3]) !== 'LOGG') {
     throw new Error('Invalid BLF: missing LOGG header');
@@ -2881,6 +3469,10 @@ function parseBlf(buffer) {
   let decompressFails = 0;
   let truncatedFrames = 0;
   let truncatedContainers = 0;
+  // Not bus traffic: TxRq (transmit *request*, dir nibble = 2) is the logger
+  // asking its own controller to send — the real Tx frame follows it. Counting
+  // it duplicates the frame (same counter twice = phantom "repeat").
+  let txRqSkipped = 0, rtrSkipped = 0;
   let bytesLost = 0;
 
   // ---- Object parser (operates on a Uint8Array + view) ----
@@ -2922,7 +3514,8 @@ function parseBlf(buffer) {
       const objectFlags = dv.getUint32(off + 16, true);
       const timeUnit = objectFlags & 0x3;
       const tsScale = (timeUnit === 1) ? 1e-5 : 1e-9;
-      const tsTicks = Number(dv.getBigUint64(off+24, true));
+      // two 32-bit reads instead of a BigInt per object (exact below 2^53 ticks)
+      const tsTicks = dv.getUint32(off+24, true) + dv.getUint32(off+28, true) * 4294967296;
       const ts = tsTicks * tsScale;
       const bodyOff = off + headerSize;
       BLF_TYPE_HIST[objType] = (BLF_TYPE_HIST[objType] || 0) + 1;
@@ -2946,13 +3539,16 @@ function parseBlf(buffer) {
         const valid   = dv.getUint8(bodyOff + 14) || dlcToLen(dlc);
         const n       = Math.min(valid, 64, Math.max(0, Math.min(off + objSize, u8data.length) - (bodyOff + 20)));
         const data    = [];
+        if ((flags & 0x0F) === 2) { txRqSkipped++; }
+        else {
         for (let i = 0; i < n; i++) data.push(dv.getUint8(bodyOff + 20 + i));
         const suspect = payloadLooksLikeHeader(data);
         if (suspect) BLF_BAD_LAYOUT[objType] = (BLF_BAD_LAYOUT[objType] || 0) + 1;
         frames.push({
           timestamp: ts, bus: 'CAN', channel, id, idHex: toHex(id, ext),
-          ext, dlc: valid, dir: (flags & 0x01) ? 'Tx' : 'Rx', data, isError: false, truncated: suspect,
+          ext, dlc: valid, dir: (flags & 0x01) ? 'Tx' : 'Rx', data, isError: false, truncated: suspect, fd: true,
         });
+        }
       }
       else if (BLF_PARSE_CAN_FD && objType === BLF_OBJ.CAN_FD_MESSAGE_64 && bodyOff + 40 <= u8data.length) {
         const channel = dv.getUint8(bodyOff);
@@ -2964,12 +3560,23 @@ function parseBlf(buffer) {
         const dirBit  = dv.getUint8(bodyOff + 34);
         const n       = Math.min(valid, 64, Math.max(0, Math.min(off + objSize, u8data.length) - (bodyOff + 40)));
         const data    = [];
+        if (dirBit === 2) { txRqSkipped++; }          // 0 Rx · 1 Tx · 2 TxRq
+        else {
         for (let i = 0; i < n; i++) data.push(dv.getUint8(bodyOff + 40 + i));
         const suspect = payloadLooksLikeHeader(data);
         if (suspect) BLF_BAD_LAYOUT[objType] = (BLF_BAD_LAYOUT[objType] || 0) + 1;
         frames.push({
           timestamp: ts, bus: 'CAN', channel, id, idHex: toHex(id, ext),
-          ext, dlc: valid, dir: (dirBit & 0x01) ? 'Tx' : 'Rx', data, isError: false, truncated: suspect,
+          ext, dlc: valid, dir: (dirBit & 0x01) ? 'Tx' : 'Rx', data, isError: false, truncated: suspect, fd: true,
+        });
+        }
+      }
+      // ---------- CAN_FD_ERROR_64 (objType 104): channel(u8)@0 → error frame ----------
+      else if (objType === BLF_OBJ.CAN_FD_ERROR_64 && bodyOff + 1 <= u8data.length) {
+        const channel = dv.getUint8(bodyOff);
+        frames.push({
+          timestamp: ts, bus: 'CAN', channel,
+          id: null, idHex: null, ext: false, dlc: 0, dir: null, data: [], isError: true, fd: true,
         });
       }
       else if ((objType === BLF_OBJ.CAN_MESSAGE || objType === BLF_OBJ.CAN_MESSAGE2) && bodyOff + 16 <= u8data.length) {
@@ -2985,6 +3592,10 @@ function parseBlf(buffer) {
         // silently pulls bytes belonging to whatever follows it in the stream,
         // producing a frame whose leading bytes are right and trailing bytes
         // are foreign — which then fails E2E CRC for no real reason.
+        // flags: low nibble = direction (0 Rx, 1 Tx, 2 TxRq), 0x80 = RTR.
+        if ((flags & 0x0F) === 2) { txRqSkipped++; }
+        else if (flags & 0x80) { rtrSkipped++; }
+        else {
         const objEnd  = off + objSize;
         const avail   = Math.max(0, Math.min(objEnd, u8data.length) - (bodyOff + 8));
         const want    = Math.min(dlc, 8);
@@ -2998,6 +3609,7 @@ function parseBlf(buffer) {
           truncated: (n1 < want) || suspect,
         });
         if (n1 < want) truncatedFrames++;
+        }
       }
       else if (objType === BLF_OBJ.CAN_ERROR && bodyOff + 4 <= u8data.length) {
         const channel = dv.getUint16(bodyOff, true);
@@ -3143,13 +3755,37 @@ function parseBlf(buffer) {
       if (final) innerCarry = new Uint8Array(0);
     }
 
-    for (const c of containers) {
+    // Awaiting the native inflater only yields to microtasks, which never
+    // lets the page repaint. Yield a real macrotask every ~50 ms so the UI and
+    // the progress label stay alive during big BLF loads.
+    let lastYield = performance.now();
+    // Pipelined decompression: the native inflater works while we parse, so
+    // up to PREFETCH containers are decompressing ahead of the one being
+    // parsed (results are still consumed strictly in file order).
+    const PREFETCH = 8;
+    const inflight = new Map();
+    const launch = (k) => {
+      const ck = containers[k];
+      if (!ck || ck.method !== 2 || inflight.has(k)) return;
+      inflight.set(k, inflateZlib(ck.payload, ck.uncSize).catch(() => null));
+    };
+    for (let cIdx = 0; cIdx < containers.length; cIdx++) {
+      const c = containers[cIdx];
+      for (let k = cIdx; k < cIdx + PREFETCH && k < containers.length; k++) launch(k);
+      if (performance.now() - lastYield > 40) {
+        if (onProgress) onProgress(cIdx / containers.length);
+        await yieldToBrowser();
+        lastYield = performance.now();
+      }
       let inflated;
       try {
         if (c.method === 0) {
           inflated = c.payload;                     // uncompressed
         } else if (c.method === 2) {
-          inflated = await inflateZlib(c.payload, c.uncSize);
+          inflated = await inflight.get(cIdx);
+          inflight.delete(cIdx);
+          c.payload = null;                         // free compressed bytes early
+          if (!inflated) throw new Error('inflate failed');
         } else {
           decompressFails++;                        // e.g. LZ4 in newer BLFs
           innerCarry = new Uint8Array(0);           // see note below
@@ -3203,15 +3839,19 @@ function parseBlf(buffer) {
     // channels in the channel picker.
     {
       const before = frames.length;
-      const kept = frames.filter(f => f.channel >= 1 && f.channel <= 255 && Number.isFinite(f.timestamp));
-      const dropped = before - kept.length;
+      let w = 0;
+      for (let i = 0; i < before; i++) {
+        const f = frames[i];
+        if (f.channel >= 1 && f.channel <= 255 && Number.isFinite(f.timestamp)) frames[w++] = f;
+      }
+      const dropped = before - w;
       if (dropped > 0) {
-        frames.length = 0;
-        for (const f of kept) frames.push(f);
+        frames.length = w;
         console.warn(`[BLF] dropped ${dropped} spurious object(s) with an implausible channel/timestamp.`);
       }
     }
-    console.log(`[BLF] containers=${containerCount} frames=${frames.length} truncated=${truncatedContainers} failed=${decompressFails}`);
+    console.log(`[BLF] containers=${containerCount} frames=${frames.length} truncated=${truncatedContainers} failed=${decompressFails} txRqSkipped=${txRqSkipped} rtrSkipped=${rtrSkipped}`);
+    State.blfSkipped = { txRq: txRqSkipped, rtr: rtrSkipped };
     console.log('[BLF] object type histogram:', JSON.stringify(BLF_TYPE_HIST));
     const badLayout = Object.entries(BLF_BAD_LAYOUT);
     if (badLayout.length) {
@@ -3221,14 +3861,15 @@ function parseBlf(buffer) {
     if (truncatedFrames > 0) {
       console.warn(`[BLF] ${truncatedFrames} frame(s) had a payload shorter than their DLC and were marked truncated; they are excluded from CRC/counter checks.`);
     }
-    const canFrames = frames.filter(f => f.bus === 'CAN' && !f.isError).length;
-    const linFrames = frames.filter(f => f.bus === 'LIN' && !f.isError).length;
-    console.log(`[BLF] usable frames — CAN: ${canFrames}, LIN: ${linFrames}, errors: ${frames.filter(f => f.isError).length}`);
+    let canFrames = 0, linFrames = 0, errFrames = 0;
     const byCh = {};
-    for (const f of frames) {
-      const k = `${f.bus} ${f.channel}${f.isError ? ' (err)' : ''}`;
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      if (f.isError) errFrames++; else if (f.bus === 'LIN') linFrames++; else canFrames++;
+      const k = f.isError ? f.bus + ' ' + f.channel + ' (err)' : f.bus + ' ' + f.channel;
       byCh[k] = (byCh[k] || 0) + 1;
     }
+    console.log(`[BLF] usable frames — CAN: ${canFrames}, LIN: ${linFrames}, errors: ${errFrames}`);
     console.log('[BLF] frames per bus+channel:', JSON.stringify(byCh));
     const KNOWN = new Set([1,2,10,73,86,100,101,9,11,12,13,14,15,16,17,18,19,20,57,58,59,60,61,62,63]);
     const unhandled = Object.entries(BLF_TYPE_HIST)
@@ -3256,6 +3897,43 @@ function parseBlf(buffer) {
      message.signals = [{name, startBit, length, byteOrder, signed, factor, offset, min, max, unit, receivers}]
      message.signalGroups = [{id, name, signals: [names]}]
    ===================================================================== */
+/* =====================================================================
+   SEND TYPE — cyclic vs spontaneous
+   Sets msg.sendClass to one of:
+     'Cyclic' · 'Spontaneous' · 'Cyclic + Spontaneous' · 'Cyclic if active'
+   and msg.sendSource to where it came from.
+   DBC: GenMsgSendType (Vector) is authoritative when present and meaningful
+        (cyclic, spontaneous, cyclicIfActive, cyclicAndSpontaneous, …);
+        otherwise falls back to GenMsgCycleTime (> 0 → cyclic).
+   LDF: parseLdf sets sendTypeRaw = 'Scheduled' / 'Unscheduled' — a frame in
+        a schedule table is cyclic, one that is only sent through sporadic /
+        event-triggered slots (or not scheduled at all) is spontaneous.
+   ===================================================================== */
+function classifySendType(msg) {
+  const raw = (msg.sendTypeRaw || '').toLowerCase().replace(/[\s_-]/g, '');
+  const hasCyc = /cyclic|periodic/.test(raw);
+  const hasSpont = /spont|event|change|trigger|onwrite|request|direct/.test(raw);
+  let cls = null;
+  if (raw === 'scheduled') cls = 'Cyclic';
+  else if (raw === 'unscheduled') cls = 'Spontaneous';
+  else if (/ifactive/.test(raw)) cls = 'Cyclic if active';
+  else if (hasCyc && hasSpont) cls = 'Cyclic + Spontaneous';
+  else if (hasCyc) cls = 'Cyclic';
+  else if (hasSpont) cls = 'Spontaneous';
+  if (cls) {
+    msg.sendClass = cls;
+    msg.sendSource = msg.sendTypeFrom || 'send type';
+  } else {
+    // No usable send-type attribute (missing, "NoMsgSendType", "NotUsed"…).
+    msg.sendClass = msg.cycleTime > 0 ? 'Cyclic' : 'Spontaneous';
+    msg.sendSource = msg.cycleTime > 0 ? 'cycle time' : 'no cycle time';
+  }
+  return msg;
+}
+function sendPillClass(cls) {
+  return cls === 'Spontaneous' ? 'spont' : cls === 'Cyclic' ? 'cyc' : 'mixed';
+}
+
 function parseDbc(text) {
   const messages = new Map();
   const lines = text.split(/\r?\n/);
@@ -3281,6 +3959,14 @@ function parseDbc(text) {
 
   let currentMsg = null;       // pointer to current message during SG_ block
   const nodeSet = new Set();   // all ECU/node names declared in BU_
+  // GenMsgSendType: enum definition, default, and per-message values
+  // (value may be the enum index or the literal string, depending on tool).
+  const reSendDef    = /^BA_DEF_\s+BO_\s+"GenMsgSendType"\s+ENUM\s+(.*?);?\s*$/;
+  const reSendDefDef = /^BA_DEF_DEF_\s+"GenMsgSendType"\s+(?:"([^"]*)"|(\d+))\s*;/;
+  const reSendVal    = /^BA_\s+"GenMsgSendType"\s+BO_\s+(\d+)\s+(?:"([^"]*)"|(\d+))\s*;/;
+  let sendEnum = null, sendDefault = null;
+  let dbName = null;           // BA_ "DBName" "Body_CAN";  (network attribute)
+  const sendVals = new Map();  // id -> raw string or enum index
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -3359,6 +4045,23 @@ function parseDbc(text) {
       continue;
     }
 
+    // --- Network name ---
+    if (dbName == null && line.indexOf('"DBName"') >= 0) {
+      const x = line.trim().match(/^BA_\s+"DBName"\s+"([^"]+)"\s*;/);
+      if (x) { dbName = x[1]; continue; }
+    }
+
+    // --- GenMsgSendType (definition / default / value) ---
+    if (line.indexOf('GenMsgSendType') >= 0) {
+      const t = line.trim();
+      let x = t.match(reSendDef);
+      if (x) { sendEnum = [...x[1].matchAll(/"([^"]*)"/g)].map(q => q[1]); continue; }
+      x = t.match(reSendDefDef);
+      if (x) { sendDefault = x[1] != null ? x[1] : parseInt(x[2], 10); continue; }
+      x = t.match(reSendVal);
+      if (x) { sendVals.set(parseInt(x[1], 10) & 0x1FFFFFFF, x[2] != null ? x[2] : parseInt(x[3], 10)); continue; }
+    }
+
     // --- Cycle time attribute ---
     let c = line.match(reCycle);
     if (c) {
@@ -3397,13 +4100,218 @@ function parseDbc(text) {
       continue;
     }
   }
+  // Resolve each message's send type: explicit BA_ value, else the
+  // BA_DEF_DEF_ default; enum indices are mapped through BA_DEF_ ENUM.
+  const resolveSend = (v) => (typeof v === 'number') ? (sendEnum && sendEnum[v] != null ? sendEnum[v] : null) : v;
+  for (const [id, msg] of messages) {
+    const explicit = sendVals.has(id);
+    msg.sendTypeRaw = resolveSend(explicit ? sendVals.get(id) : sendDefault);
+    msg.sendTypeFrom = msg.sendTypeRaw != null ? (explicit ? 'GenMsgSendType' : 'GenMsgSendType default') : null;
+    classifySendType(msg);
+  }
   // Some DBCs omit a node from BU_ but still use it as a transmitter; fold
   // those in so the node report is complete. Ignore the placeholder 'Vector__XXX'.
   for (const [, msg] of messages) {
     if (msg.transmitter && msg.transmitter !== 'Vector__XXX') nodeSet.add(msg.transmitter);
   }
   const nodes = [...nodeSet].sort();
-  return { messages, nodes };
+  return { messages, nodes, kind: 'DBC', dbName };
+}
+
+/* =====================================================================
+   LDF PARSER (LIN 1.3 / 2.x)
+   Converts an LDF into the SAME structure parseDbc() returns, so every
+   analysis (missing / unknown / cycle / counter / node health) works
+   unchanged on LIN channels:
+     Frames { Name: id, Publisher, length { Sig, bitOffset; ... } }
+       → message {id, name, dlc, transmitter: publisher, signals[]}
+     Signals { Sig: size, init, Publisher, Sub1, Sub2; }
+       → signal {startBit: offset, length: size, byteOrder:'intel', receivers}
+     Signal_encoding_types / Signal_representation → factor / offset / unit
+     Schedule_tables → cycleTime (ms): table length / occurrences, only when
+       the frame is evenly spaced and has the SAME period in every table
+       that schedules it; otherwise null (no cycle check, no false alarms).
+   Diagnostic (0x3C/0x3D) and event-triggered frame IDs go to ignoreIds:
+   known to the database, but neither "missing" nor "unknown".
+   ===================================================================== */
+function parseLdf(text) {
+  const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+
+  // Body of a top-level block "Name { ... }" with balanced braces.
+  const block = (name) => {
+    const re = new RegExp('\\b' + name + '\\s*\\{', 'g');
+    const m = re.exec(src);
+    if (!m) return null;
+    let depth = 1, i = re.lastIndex;
+    const start = i;
+    for (; i < src.length && depth > 0; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}') depth--;
+    }
+    return src.slice(start, i - 1);
+  };
+  // Named sub-blocks "Name { ... }" inside a block body (balanced braces).
+  const namedBlocks = (body) => {
+    const out = [];
+    if (!body) return out;
+    const re = /([A-Za-z_]\w*)\s*\{/g;
+    let m;
+    while ((m = re.exec(body))) {
+      let depth = 1, i = re.lastIndex;
+      const start = i;
+      for (; i < body.length && depth > 0; i++) {
+        if (body[i] === '{') depth++;
+        else if (body[i] === '}') depth--;
+      }
+      out.push({ name: m[1], inner: body.slice(start, i - 1) });
+      re.lastIndex = i;
+    }
+    return out;
+  };
+  const num = (s) => { s = String(s).trim(); return /^0x/i.test(s) ? parseInt(s, 16) : parseInt(s, 10); };
+
+  // ---- Header ----
+  const speedM = src.match(/LIN_speed\s*=\s*([\d.]+)\s*kbps/i);
+  const protoM = src.match(/LIN_protocol_version\s*=\s*"([^"]*)"/);
+
+  // ---- Nodes ----
+  const nodeSet = new Set();
+  const nodesBody = block('Nodes') || '';
+  const masterM = nodesBody.match(/Master\s*:\s*([A-Za-z_]\w*)/);
+  if (masterM) nodeSet.add(masterM[1]);
+  const slavesM = nodesBody.match(/Slaves\s*:\s*([^;]*);/);
+  if (slavesM) for (const n of slavesM[1].split(/[\s,]+/)) if (n) nodeSet.add(n);
+
+  // ---- Signals ----
+  const sigDefs = new Map();   // name -> {size, publisher, subscribers[]}
+  const sigBody = block('Signals') || '';
+  const reSig = /([A-Za-z_]\w*)\s*:\s*(\d+)\s*,\s*(\{[^}]*\}|[^,;]+?)\s*,\s*([^;]+);/g;
+  let sm;
+  while ((sm = reSig.exec(sigBody))) {
+    const parts = sm[4].split(',').map(s => s.trim()).filter(Boolean);
+    sigDefs.set(sm[1], { size: parseInt(sm[2], 10), publisher: parts[0] || null, subscribers: parts.slice(1) });
+  }
+
+  // ---- Encodings: first physical_value range gives factor / offset / unit ----
+  const encodings = new Map();
+  for (const { name, inner } of namedBlocks(block('Signal_encoding_types'))) {
+    const p = inner.match(/physical_value\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*(?:,\s*"([^"]*)")?/);
+    if (p) encodings.set(name, { min: parseFloat(p[1]), max: parseFloat(p[2]), factor: parseFloat(p[3]), offset: parseFloat(p[4]), unit: p[5] || '' });
+  }
+  const sigEncoding = new Map();
+  const repBody = block('Signal_representation') || '';
+  const reRep = /([A-Za-z_]\w*)\s*:\s*([^;]+);/g;
+  let rm;
+  while ((rm = reRep.exec(repBody))) {
+    const enc = encodings.get(rm[1]);
+    if (!enc) continue;
+    for (const s of rm[2].split(',').map(x => x.trim()).filter(Boolean)) sigEncoding.set(s, enc);
+  }
+
+  // ---- Unconditional frames ----
+  const messages = new Map();
+  const frameByName = new Map();
+  const frBody = block('Frames') || '';
+  const reFrame = /([A-Za-z_]\w*)\s*:\s*(0x[0-9A-Fa-f]+|\d+)\s*,\s*([A-Za-z_]\w*)\s*(?:,\s*(\d+))?\s*\{([^}]*)\}/g;
+  let fm;
+  while ((fm = reFrame.exec(frBody))) {
+    const id = num(fm[2]) & 0x3F;
+    // LIN 1.3 frames may omit the length — it is then implied by the ID.
+    const dlc = fm[4] != null ? parseInt(fm[4], 10) : (id < 32 ? 2 : id < 48 ? 4 : 8);
+    const signals = [];
+    const reFs = /([A-Za-z_]\w*)\s*,\s*(\d+)\s*;/g;
+    let fs;
+    while ((fs = reFs.exec(fm[5]))) {
+      const def = sigDefs.get(fs[1]) || { size: 1, publisher: fm[3], subscribers: [] };
+      const enc = sigEncoding.get(fs[1]);
+      signals.push({
+        name: fs[1], mux: null,
+        startBit: parseInt(fs[2], 10), length: def.size,
+        byteOrder: 'intel', signed: false,
+        factor: enc ? enc.factor : 1, offset: enc ? enc.offset : 0,
+        min: enc ? enc.min : 0, max: enc ? enc.max : Math.pow(2, def.size) - 1,
+        unit: enc ? enc.unit : '',
+        receivers: def.subscribers.join(','),
+      });
+    }
+    const msg = {
+      id, ext: false, rawId: id, name: fm[1], dlc,
+      transmitter: fm[3], cycleTime: null,
+      signals, signalGroups: [],
+      e2eProfile: null, e2eDataLength: null, e2eDataIds: [], e2eMaxDelta: null,
+      isLin: true,
+    };
+    messages.set(id, msg);
+    frameByName.set(fm[1], msg);
+    if (fm[3]) nodeSet.add(fm[3]);
+  }
+
+  // ---- Diagnostic + event-triggered frames → ignoreIds ----
+  const ignoreIds = new Set([0x3C, 0x3D]);
+  const diagBody = block('Diagnostic_frames') || '';
+  const reDiag = /([A-Za-z_]\w*)\s*:\s*(0x[0-9A-Fa-f]+|\d+)\s*\{/g;
+  let dm;
+  while ((dm = reDiag.exec(diagBody))) ignoreIds.add(num(dm[2]) & 0x3F);
+  const eventFrameNames = new Set();
+  const etBody = block('Event_triggered_frames') || '';
+  const reEt = /([A-Za-z_]\w*)\s*:\s*(?:([A-Za-z_]\w*)\s*,\s*)?(0x[0-9A-Fa-f]+|\d+)\s*((?:,\s*[A-Za-z_]\w*\s*)*);/g;
+  let em;
+  while ((em = reEt.exec(etBody))) {
+    ignoreIds.add(num(em[3]) & 0x3F);
+    eventFrameNames.add(em[1]);
+  }
+  const spBody = block('Sporadic_frames') || '';
+  const reSp = /([A-Za-z_]\w*)\s*:\s*([^;]+);/g;
+  const sporadicNames = new Set();
+  let spm;
+  while ((spm = reSp.exec(spBody))) sporadicNames.add(spm[1]);
+
+  // ---- Schedule tables → cycle time ----
+  const periodsByFrame = new Map();    // name -> Set<period> ; 'X' = irregular
+  for (const { inner } of namedBlocks(block('Schedule_tables'))) {
+    const slots = [];
+    const reSlot = /([A-Za-z_]\w*)\s*(?:\{[^}]*\})?\s*delay\s*([\d.]+)\s*ms/g;
+    let sl;
+    while ((sl = reSlot.exec(inner))) slots.push({ name: sl[1], delay: parseFloat(sl[2]) });
+    const total = slots.reduce((s, x) => s + x.delay, 0);
+    if (!(total > 0)) continue;
+    const startsByName = new Map();
+    let t = 0;
+    for (const s of slots) {
+      if (frameByName.has(s.name)) {
+        if (!startsByName.has(s.name)) startsByName.set(s.name, []);
+        startsByName.get(s.name).push(t);
+      }
+      t += s.delay;
+    }
+    for (const [name, starts] of startsByName) {
+      const period = total / starts.length;
+      let regular = true;
+      for (let i = 0; i < starts.length; i++) {
+        const next = i + 1 < starts.length ? starts[i + 1] : starts[0] + total;
+        if (Math.abs((next - starts[i]) - period) > Math.max(0.05, period * 0.01)) { regular = false; break; }
+      }
+      if (!periodsByFrame.has(name)) periodsByFrame.set(name, new Set());
+      periodsByFrame.get(name).add(regular ? Math.round(period * 100) / 100 : 'X');
+    }
+  }
+  for (const [name, set] of periodsByFrame) {
+    if (set.size !== 1 || set.has('X')) continue;
+    const msg = frameByName.get(name);
+    if (msg) msg.cycleTime = [...set][0];
+  }
+  for (const [name, msg] of frameByName) {
+    msg.sendTypeRaw = periodsByFrame.has(name) ? 'Scheduled' : 'Unscheduled';
+    msg.sendTypeFrom = 'LDF schedule table';
+    classifySendType(msg);
+  }
+
+  const nodes = [...nodeSet].sort();
+  return {
+    messages, nodes, ignoreIds, kind: 'LDF',
+    linSpeedKbps: speedM ? parseFloat(speedM[1]) : null,
+    protocolVersion: protoM ? protoM[1] : null,
+  };
 }
 
 /* =====================================================================
@@ -3456,7 +4364,62 @@ function detectE2EProtection(msg) {
   const reDataId   = /(dataid|data_id)/i;
 
   const crcSignals = msg.signals.filter(s => reCrc.test(s.name));
-  const counterSignals = msg.signals.filter(s => reCntLong.test(s.name) || reCntShort.test(s.name));
+  // A signal is accepted as the E2E (message) counter ONLY if its name looks
+  // like a counter AND it is a 4-bit signal located in bits 8..11 (byte 1,
+  // low nibble — the AUTOSAR P02 counter position). Counter-named signals
+  // elsewhere (e.g. "H2LCounter" carrying application data) are ignored.
+  // Bit position follows the analyzer's convention (Intel / LSB start bit).
+  // The check uses the bits the signal REALLY occupies, honouring the DBC
+  // byte order: Intel (@1) = startBit..startBit+len-1, Motorola (@0) =
+  // sawtooth walk from the MSB start bit. A Motorola signal with start bit 8
+  // therefore occupies 8,23,22,21 and is NOT accepted.
+  const E2E_CNT_BIT_LO = 8, E2E_CNT_BIT_HI = 11, E2E_CNT_LEN = 4;
+  const occupiedBits = (s) => {
+    const out = [];
+    if (s.byteOrder === 'motorola') {
+      let bit = s.startBit;
+      for (let i = 0; i < s.length; i++) {
+        out.push(bit);
+        bit = (bit & 7) === 0 ? ((bit >> 3) + 1) * 8 + 7 : bit - 1;
+      }
+    } else {
+      for (let i = 0; i < s.length; i++) out.push(s.startBit + i);
+    }
+    return out;
+  };
+  const isE2ECounterPos = (s) => {
+    if (s.length !== E2E_CNT_LEN) return false;
+    const bits = occupiedBits(s);
+    return bits.every(b => b >= E2E_CNT_BIT_LO && b <= E2E_CNT_BIT_HI);
+  };
+  const counterNamed = msg.signals.filter(s => reCntLong.test(s.name) || reCntShort.test(s.name));
+  // Accepted counter is re-based to its LSB so the analyzer's Intel-style
+  // extraction reads exactly bits 8..11 whatever the DBC byte order.
+  // Position alone is not enough: an application counter (e.g. H2LCounter
+  // in BCM_Dim_Lvl) can also sit in bits 8..11. A candidate is therefore
+  // accepted as the E2E counter only if, in addition, EITHER
+  //   (a) the message is E2E-protected: it carries a CRC/checksum signal or
+  //       DBC E2E attributes (E2EProfile / E2EDataIdxx), OR
+  //   (b) the name explicitly says message / alive / rolling / sequence
+  //       counter (MsgCounter, MessageCounter, AliveCnt, *_Counter, *_BZ …).
+  const reMsgCounterName = /(msg_?c(ou)?nt(e?r)?|message_?c(ou)?nt(e?r)?|alive_?c(ou)?nt(e?r)?|alive_?ctr|rolling_?c(ou)?nt(e?r)?|seq(uence)?_?c(ou)?nt(e?r)?|e2e_?c(ou)?nt(e?r)?|(^|_)(counter|cntr|cnt|ctr|bz|ac|rc|mc)\d*$)/i;
+  const crcPresent = msg.signals.some(s => reCrc.test(s.name));
+  const dbcE2EAttr = !!(msg.e2eProfile || (msg.e2eDataIds && msg.e2eDataIds.some(v => v != null)));
+  const msgIsE2E = crcPresent || dbcE2EAttr;
+  const counterRejectWhy = new Map();
+  const counterSignals = [];
+  for (const s of counterNamed) {
+    if (!isE2ECounterPos(s)) {
+      counterRejectWhy.set(s, `${s.startBit}|${s.length}@${s.byteOrder === 'motorola' ? '0' : '1'} → bits ${occupiedBits(s).sort((a, b) => a - b).join(',')}, not 4-bit @ 8–11`);
+      continue;
+    }
+    if (!msgIsE2E && !reMsgCounterName.test(s.name)) {
+      counterRejectWhy.set(s, 'no CRC / E2E attribute in message and name is not a message/alive counter');
+      continue;
+    }
+    counterSignals.push({ ...s, startBit: Math.min(...occupiedBits(s)), dbcStartBit: s.startBit });
+  }
+  const rejectedCounters = [...counterRejectWhy.keys()];
   const dataIdSignals  = msg.signals.filter(s => reDataId.test(s.name));
 
   const hasSignalGroup = msg.signalGroups && msg.signalGroups.length > 0;
@@ -3475,6 +4438,9 @@ function detectE2EProtection(msg) {
   }
   if (dataIdSignals.length) {
     reasons.push(`DataID signal (${dataIdSignals.map(s => s.name).join(', ')})`);
+  }
+  if (rejectedCounters.length) {
+    reasons.push(`Not treated as E2E counter: ${rejectedCounters.map(s => `${s.name} (${counterRejectWhy.get(s)})`).join('; ')}`);
   }
 
   // -- Confidence --
@@ -3522,32 +4488,101 @@ function detectE2EProtection(msg) {
 /* =====================================================================
    CHANNEL DETECTION — keyed by bus+channel so CAN 1 and LIN 1 are separate.
    ===================================================================== */
-function computeChannelStats(frames) {
+async function computeChannelStats(frames, onProgress) {
+  // Single pass builds everything per-channel work needs later:
+  //   stats          — frame / error counts for the channel picker
+  //   framesByChannel — frame refs per channel, so switching channel never
+  //                     re-filters the whole log
+  //   idProfiles     — id -> {n, dlc, len} per channel, for DB auto-matching
   const stats = new Map();
-  for (const f of frames) {
-    const bus = f.bus || 'CAN';
-    const key = channelKey(bus, f.channel);
-    let s = stats.get(key);
-    if (!s) {
-      s = { bus, channel: f.channel, label: channelLabel(bus, f.channel), frames: 0, errors: 0 };
-      stats.set(key, s);
+  const byCh = new Map();
+  const profiles = new Map();
+  let lastKey = null, lastS = null, lastArr = null, lastP = null, lastBus = null, lastCh = null;
+  // Same pass also collects the timestamps for the log time span (and notes
+  // whether they are already in order, which spares a sort) + CAN FD count.
+  const tsArr = new Float64Array(frames.length);
+  let nTs = 0, tsOrdered = true, prevT = -Infinity, fdCount = 0;
+  let lastYield = performance.now();
+  for (let i = 0; i < frames.length; i++) {
+    if ((i & 0xFFFF) === 0 && performance.now() - lastYield > 40) {
+      if (onProgress) onProgress(i / frames.length);
+      await yieldToBrowser();
+      lastYield = performance.now();
     }
-    if (f.isError) s.errors++; else s.frames++;
+    const f = frames[i];
+    const bus = f.bus || 'CAN';
+    if (bus !== lastBus || f.channel !== lastCh) {
+      lastBus = bus; lastCh = f.channel;
+      lastKey = channelKey(bus, f.channel);
+      lastS = stats.get(lastKey);
+      if (!lastS) {
+        lastS = { bus, channel: f.channel, label: channelLabel(bus, f.channel), frames: 0, errors: 0 };
+        stats.set(lastKey, lastS);
+        byCh.set(lastKey, []);
+        profiles.set(lastKey, new Map());
+      }
+      lastArr = byCh.get(lastKey);
+      lastP = profiles.get(lastKey);
+    }
+    lastArr.push(f);
+    const t = f.timestamp;
+    if (t > 0 && Number.isFinite(t)) {
+      if (t < prevT) tsOrdered = false;
+      tsArr[nTs++] = t; prevT = t;
+    }
+    if (f.isError) { lastS.errors++; continue; }
+    if (f.fd) fdCount++;
+    lastS.frames++;
+    if (f.id == null) continue;
+    const e = lastP.get(f.id);
+    if (e) e.n++;
+    else lastP.set(f.id, { n: 1, dlc: f.dlc, len: f.data ? f.data.length : null });
   }
+  State.framesByChannel = byCh;
+  State.channelIdProfiles = profiles;
+  State.logTimestamps = { ts: tsArr.subarray(0, nTs), ordered: tsOrdered };
+  State.fdCount = fdCount;
   return stats;
 }
 
 /* =====================================================================
    ANALYSIS
    ===================================================================== */
-function runAnalysis() {
-  const bus = State.selectedBus;
-  const channel = State.selectedChannel;
-  const dbc = State.dbc;
-  if (!dbc || channel == null || !bus) return;
+async function runAnalysis(opts) {
+  // Cooperative scheduling: the analysis yields to the browser every ~40 ms
+  // so scrolling, clicks and the spinner stay smooth on multi-million-frame
+  // logs. A newer analysis request (another channel / database) cancels this
+  // one at its next yield point.
+  //
+  // opts.background: pre-compute another channel's result into the cache
+  // (no rendering, no status text). Any foreground request cancels it.
+  opts = opts || {};
+  const bg = !!opts.background;
+  const token = bg ? State.bgToken : (State.analysisToken = (State.analysisToken || 0) + 1);
+  const cancelled = () => bg ? token !== State.bgToken : token !== State.analysisToken;
+  if (!bg) { State.bgToken = (State.bgToken || 0) + 1; State.fgRunning = true; }
+  let lastYield = performance.now();
+  const step = async (label) => {
+    if (performance.now() - lastYield < (bg ? 12 : 40)) return cancelled();
+    // Background work steps aside while the user is scrolling / clicking.
+    while (bg && performance.now() < (State.bgPauseUntil || 0) && !cancelled()) {
+      await new Promise(r => setTimeout(r, 120));
+    }
+    if (label && !bg) $('statusEngine').textContent = 'Analyzing… ' + label;
+    await yieldToBrowser();
+    lastYield = performance.now();
+    return cancelled();
+  };
+  const sel = opts.key ? parseChannelKey(opts.key) : { bus: State.selectedBus, channel: State.selectedChannel };
+  const bus = sel.bus;
+  const channel = sel.channel;
+  const dbc = opts.dbc || State.dbc;
+  const cacheKey = opts.cacheKey || analysisCacheKey();
+  if (!dbc || channel == null || !bus) { if (!bg) State.fgRunning = false; return; }
 
-  // Only consider frames on the selected (bus, channel) pair.
-  const channelFrames = State.frames.filter(f => (f.bus || 'CAN') === bus && f.channel === channel);
+  // Only consider frames on the selected (bus, channel) pair (pre-indexed at log load).
+  const channelFrames = (State.framesByChannel && State.framesByChannel.get(channelKey(bus, channel)))
+    || State.frames.filter(f => (f.bus || 'CAN') === bus && f.channel === channel);
 
   // Single pass: group non-error frames by message id. The counter and CRC
   // analyses both need per-message frame lists; building this map once turns
@@ -3557,7 +4592,9 @@ function runAnalysis() {
   const errors = [];
   const seenIds = new Set();
   let nonErrorCount = 0;
-  for (const f of channelFrames) {
+  for (let fi = 0; fi < channelFrames.length; fi++) {
+    if ((fi & 0xFFFF) === 0 && await step('indexing frames')) return;
+    const f = channelFrames[fi];
     if (f.isError) { errors.push(f); continue; }
     nonErrorCount++;
     if (f.id == null) continue;
@@ -3581,6 +4618,9 @@ function runAnalysis() {
   const unknownMap = new Map();
   for (const [id, arr] of framesById) {
     if (dbcIds.has(id)) continue;
+    // LDF: diagnostic (0x3C/0x3D) and event-triggered frame IDs are defined
+    // by the database but not analysed as messages — they are not "unknown".
+    if (dbc.ignoreIds && dbc.ignoreIds.has(id)) continue;
     const first = arr[0];
     unknownMap.set(id, { id, idHex: first.idHex, ext: first.ext, count: arr.length,
       firstTs: first.timestamp, lastTs: arr[arr.length - 1].timestamp, dlc: first.dlc });
@@ -3594,14 +4634,18 @@ function runAnalysis() {
   // previous/current timestamps, the measured Δt and its deviation.
   const byId = new Map();
   for (const [id, arr] of framesById) {
+    if (await step('cycle times')) return;
     const m = dbc.messages.get(id);
     if (!m || !m.cycleTime || m.cycleTime <= 0) continue;
-    byId.set(id, arr.map(f => f.timestamp).sort((a, b) => a - b));
+    const t = new Float64Array(arr.length);
+    for (let i = 0; i < arr.length; i++) t[i] = arr[i].timestamp;
+    byId.set(id, t.sort());          // typed-array numeric sort (fast, no comparator)
   }
 
   const CYCLE_TOL = 0.10;            // ±10 % of nominal
   const violations = [];
   for (const [id, ts] of byId) {
+    if (await step('cycle times')) return;
     const m = dbc.messages.get(id);
     const nominalMs = m.cycleTime;
     const low = nominalMs * (1 - CYCLE_TOL);
@@ -3668,6 +4712,7 @@ function runAnalysis() {
       id, idHex: toHex(id, msg.ext), name: msg.name,
       dlc: msg.dlc, transmitter: msg.transmitter,
       cycleTime: msg.cycleTime,
+      sendClass: msg.sendClass,
       observed: seenIds.has(id),
       // E2E attributes parsed from the DBC (used for CRC validation)
       e2eProfile: msg.e2eProfile || null,
@@ -3694,6 +4739,7 @@ function runAnalysis() {
   //               the literal delta so the user can see the jump size.
   const counterReports = [];
   for (const e of e2eList) {
+    if (await step('E2E checks')) return;
     if (!e.counterSignals || e.counterSignals.length === 0) continue;
     if (!e.observed) continue;
 
@@ -3716,20 +4762,29 @@ function runAnalysis() {
       ? State.logEnd * 1.0001 + 1 : Infinity;
     const groupFrames = framesById.get(e.id);
     if (!groupFrames || groupFrames.length < 2) continue;
-    const msgFrames = groupFrames
-      .filter(f => f.timestamp <= spanEnd)
-      .sort((a, b) => a.timestamp - b.timestamp);
+    // Logs are almost always already in time order; only sort when needed.
+    const msgFrames = groupFrames.filter(f => f.timestamp <= spanEnd);
+    let ordered = true;
+    for (let i = 1; i < msgFrames.length; i++) {
+      if (msgFrames[i].timestamp < msgFrames[i - 1].timestamp) { ordered = false; break; }
+    }
+    if (!ordered) msgFrames.sort((a, b) => a.timestamp - b.timestamp);
     if (msgFrames.length < 2) continue;
 
     // Extract counter value per frame.
     // Per project convention, all signals are treated as Intel (little-endian)
     // byte order regardless of the DBC @0/@1 flag — this avoids mis-decoding
     // from Motorola sawtooth bit numbering and matches the observed signals.
+    // Frames the parser flagged as unreliable (payload shorter than DLC, or
+    // containing BLF header bytes) are left out: their counter byte may not
+    // be the one that was on the bus.
     const samples = [];
+    let excludedUnreliable = 0;
     for (const f of msgFrames) {
+      if (f.truncated) { excludedUnreliable++; continue; }
       const raw = extractSignalRaw(f.data, sig.startBit, sig.length, 'intel');
       if (raw === null) continue;
-      samples.push({ ts: f.timestamp, value: raw });
+      samples.push({ ts: f.timestamp, value: raw, f });
     }
     if (samples.length < 2) continue;
 
@@ -3741,7 +4796,7 @@ function runAnalysis() {
     // adjacent samples instead of elapsed cycles is what produced false breaks.
     // Prefer the DBC's declared cycle time; otherwise estimate it as the median
     // inter-frame delta, which is robust against the very gaps we're handling.
-    const msgDef = (State.dbc && State.dbc.messages) ? State.dbc.messages.get(e.id) : null;
+    const msgDef = dbc.messages ? dbc.messages.get(e.id) : null;
     let cycleSec = (msgDef && msgDef.cycleTime > 0) ? msgDef.cycleTime / 1000 : 0;
     if (!(cycleSec > 0)) {
       const deltas = [];
@@ -3762,13 +4817,36 @@ function runAnalysis() {
     let gapSteps = 0;        // multi-cycle gaps that were consistent (not errors)
     let unjudged = 0;        // gaps too long to disambiguate a wrapped counter
     const CTX = 4;   // values to show before/after each break
+    const hexOf = (arr) => (arr || []).map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+    let duplicates = 0;
+    const gapEvents = [];
     for (let i = 1; i < samples.length; i++) {
       const d = counterDelta(samples[i].value, samples[i-1].value, bits);
       const dt = samples[i].ts - samples[i-1].ts;
 
       // How many cycles actually elapsed between these two logged frames?
       let cycles = 1;
-      if (cycleSec > 0 && dt > 0) cycles = Math.max(1, Math.round(dt / cycleSec));
+      const ratio = cycleSec > 0 && dt > 0 ? dt / cycleSec : 1;
+      if (cycleSec > 0 && dt > 0) cycles = Math.max(1, Math.round(ratio));
+
+      // (a) Same frame logged twice (e.g. two logging paths, or a TxRq/Tx pair
+      //     in an ASC/BLF we could not tell apart): same counter, identical
+      //     payload, practically no time between them. Not a bus event.
+      if (d === 0 && cycleSec > 0 && dt < cycleSec * 0.2 &&
+          hexOf(samples[i].f.data) === hexOf(samples[i-1].f.data)) {
+        duplicates++;
+        continue;
+      }
+      // (b) Frame(s) absent from the LOG, not from the bus: the time gap is
+      //     k whole cycles and the counter advanced by exactly k. The ECU
+      //     incremented correctly — the logger / file just doesn't contain the
+      //     frames in between. A real skip has the counter jump within ONE
+      //     cycle (or by a different amount than the elapsed cycles).
+      if (cycleSec > 0 && cycles >= 2 && d === cycles && Math.abs(ratio - cycles) < 0.35) {
+        gapSteps++;
+        if (gapEvents.length < 200) gapEvents.push({ prevTs: samples[i-1].ts, currTs: samples[i].ts, prevValue: samples[i-1].value, currValue: samples[i].value, cycles });
+        continue;
+      }
 
       // STRICT sequence check: every consecutive frame in the log must
       // advance the counter by exactly +1 (modulo its width, so 15 -> 0 on a
@@ -3796,6 +4874,11 @@ function runAnalysis() {
         prevValue: samples[i-1].value,
         currValue: samples[i].value,
         delta: d,
+        dtMs: dt * 1000,
+        prevRaw: hexOf(samples[i-1].f.data),
+        currRaw: hexOf(samples[i].f.data),
+        prevDir: samples[i-1].f.dir || '',
+        currDir: samples[i].f.dir || '',
         cycles,
         expected,
         lost: d > expected ? d - expected : 0,
@@ -3817,6 +4900,9 @@ function runAnalysis() {
       totalSamples: samples.length,
       okSteps,
       gapSteps,
+      gapEvents,
+      duplicates,
+      excludedUnreliable,
       unjudged,
       breaks,
       firstValue: samples[0].value,
@@ -3836,6 +4922,7 @@ function runAnalysis() {
   // carried in the CRC signal. Reports per-frame mismatches with timestamps.
   const crcReports = [];
   for (const e of e2eList) {
+    if (await step('E2E checks')) return;
     if (!e.observed) continue;
     const profile = (e.e2eProfile || '').toUpperCase();
     const isP02 = profile === 'P02' || profile === 'PROFILE_02' || profile === 'PROFILE2';
@@ -3946,13 +5033,63 @@ function runAnalysis() {
 
   const nodeReports = [];
   const dbcNodes = (dbc.nodes && dbc.nodes.length) ? dbc.nodes : [];
+  // Receivers per message: union of every signal's receiver list in the DBC.
+  const receiversOf = (msg) => {
+    const set = new Set();
+    for (const s of (msg.signals || [])) {
+      for (const r of String(s.receivers || '').split(/[\s,]+/)) {
+        if (r && r !== 'Vector__XXX') set.add(r);
+      }
+    }
+    return set;
+  };
+  const rxSetById = new Map();
+  for (const [id, msg] of dbc.messages) rxSetById.set(id, receiversOf(msg));
+
   for (const node of dbcNodes) {
-    // DBC messages this node transmits
+    if (await step('ECU health')) return;
+    // DBC messages this node transmits / receives
     const txMsgs = [];
+    const rxMsgsDef = [];
     for (const [, msg] of dbc.messages) {
       if (msg.transmitter === node) txMsgs.push(msg);
+      else if (rxSetById.get(msg.id).has(node)) rxMsgsDef.push(msg);
     }
-    if (txMsgs.length === 0) continue;   // node transmits nothing on this DBC
+    if (txMsgs.length === 0 && rxMsgsDef.length === 0) continue;
+    rxMsgsDef.sort((a, b) => a.id - b.id);
+
+    // ---- Rx coverage: which of the messages this ECU must receive (per DBC)
+    // were present on the bus, and which of those were fault-free
+    // (no cycle-time violation, no counter break, no CRC error). ----
+    const rxRows = [];
+    let rxReceived = 0, rxHealthy = 0;
+    for (const msg of rxMsgsDef) {
+      const seen = seenIds.has(msg.id);
+      const v = violationById.get(msg.id);
+      const cr = counterById.get(msg.id);
+      const crc = crcById.get(msg.id);
+      const cycleViol = v ? v.runs.length : 0;
+      const breaks = cr ? cr.breaks.length : 0;
+      const crcErr = crc ? crc.mismatchCount : 0;
+      const checks = [];
+      if (msg.cycleTime > 0) checks.push('cycle');
+      if (cr) checks.push('counter');
+      if (crc) checks.push('CRC');
+      const healthy = seen && !cycleViol && !breaks && !crcErr;
+      if (seen) rxReceived++;
+      if (healthy) rxHealthy++;
+      rxRows.push({
+        id: msg.id, idHex: toHex(msg.id, msg.ext), name: msg.name,
+        transmitter: msg.transmitter, cycleTime: msg.cycleTime,
+        observed: seen, healthy,
+        cycleViolations: cycleViol, counterBreaks: breaks, crcErrors: crcErr,
+        checks,
+        framesSeen: (framesById.get(msg.id) || []).length,
+      });
+    }
+    const rx = { total: rxMsgsDef.length, received: rxReceived, healthy: rxHealthy,
+                 missing: rxMsgsDef.length - rxReceived,
+                 faulty: rxReceived - rxHealthy, messages: rxRows };
 
     txMsgs.sort((a, b) => a.id - b.id);
 
@@ -3976,6 +5113,7 @@ function runAnalysis() {
       messageRows.push({
         id: msg.id, idHex: toHex(msg.id, msg.ext), name: msg.name,
         dlc: msg.dlc, cycleTime: msg.cycleTime,
+        sendClass: msg.sendClass, sendSource: msg.sendSource,
         observed: seen,
         cycleViolation: !!v,
         worstDeviation: v ? v.worstDeviation : null,
@@ -3989,16 +5127,20 @@ function runAnalysis() {
     // the heaviest penalty (the node may be silent / off-bus for that frame),
     // then CRC errors, counter breaks, and timing violations.
     const total = txMsgs.length;
-    const missingRatio = missingCount / total;
-    let health = 100;
-    health -= missingRatio * 60;                       // up to −60 for all-missing
-    health -= Math.min(20, nodeCrcErrors > 0 ? 10 + Math.min(10, nodeCrcErrors) : 0);
-    health -= Math.min(12, nodeBreaks > 0 ? 6 + Math.min(6, nodeBreaks) : 0);
-    health -= Math.min(8, nodeViolations * 2);
+    const missingRatio = total ? missingCount / total : 0;
+    // Each deduction is kept so the UI / report can show where points went.
+    const penalties = {
+      missing: missingRatio * 60,                                              // up to −60 for all-missing
+      crc:     Math.min(20, nodeCrcErrors > 0 ? 10 + Math.min(10, nodeCrcErrors) : 0),
+      counter: Math.min(12, nodeBreaks > 0 ? 6 + Math.min(6, nodeBreaks) : 0),
+      timing:  Math.min(8, nodeViolations * 2),
+    };
+    let health = 100 - penalties.missing - penalties.crc - penalties.counter - penalties.timing;
     health = Math.max(0, Math.round(health));
 
     let status;
-    if (missingCount === total) status = 'silent';        // nothing seen at all
+    if (total === 0) status = 'rx-only';                   // ECU only receives on this DBC
+    else if (missingCount === total) status = 'silent';   // nothing seen at all
     else if (health >= 90) status = 'healthy';
     else if (health >= 60) status = 'degraded';
     else status = 'critical';
@@ -4009,14 +5151,16 @@ function runAnalysis() {
       violations: nodeViolations,
       counterBreaks: nodeBreaks,
       crcErrors: nodeCrcErrors,
-      health, status,
+      health, status, penalties,
       messages: messageRows,
+      rx,
     });
   }
   // Worst-health nodes first, then by name
   nodeReports.sort((a, b) => a.health - b.health || a.node.localeCompare(b.node));
 
-  renderReport({
+  if (cancelled()) return;
+  const result = {
     totalFrames: nonErrorCount,
     missing,
     errors,
@@ -4028,15 +5172,163 @@ function runAnalysis() {
     nodeReports,
     bus,
     channel,
-  });
+  };
+  if (!State.analysisCache) State.analysisCache = new Map();
+  State.analysisCache.set(cacheKey, result);
+  if (bg) return;
+  State.fgRunning = false;
+  renderReport(result);
+  scheduleWarmCache();
+}
+
+/* =====================================================================
+   BACKGROUND PRE-ANALYSIS
+   After the visible channel is done, every other channel that has a
+   database is analysed quietly in idle time, so switching channel later is
+   instant (served from the cache). Any user-triggered analysis cancels the
+   background work at its next yield and it resumes afterwards.
+   ===================================================================== */
+let _warmTimer = null;
+for (const ev of ['wheel', 'scroll', 'pointerdown', 'keydown', 'touchmove']) {
+  window.addEventListener(ev, () => { State.bgPauseUntil = performance.now() + 350; }, { passive: true, capture: true });
+}
+function scheduleWarmCache(delay) {
+  clearTimeout(_warmTimer);
+  _warmTimer = setTimeout(warmAnalysisCache, delay == null ? 300 : delay);
+}
+async function warmAnalysisCache() {
+  if (State.fgRunning || !State.frames || !State.frames.length || !State.dbAssign) return;
+  const myToken = State.bgToken = (State.bgToken || 0) + 1;
+  if (!State.analysisCache) State.analysisCache = new Map();
+  // Selected channel first (if not yet analysed), then the rest in display order.
+  const keys = [...State.dbAssign.keys()].sort((a, b) => (a === State.selectedKey ? -1 : b === State.selectedKey ? 1 : 0));
+  for (const key of keys) {
+    if (myToken !== State.bgToken || State.fgRunning) return;
+    const a = State.dbAssign.get(key);
+    if (!a || a.uid == null) continue;
+    const entry = dbEntry(a.uid);
+    if (!entry) continue;
+    const ck = key + '|' + a.uid;
+    if (State.analysisCache.has(ck)) continue;
+    try { await runAnalysis({ key, dbc: entry.db, cacheKey: ck, background: true }); }
+    catch (e) { console.warn('[pre-analysis]', key, e); }
+  }
 }
 
 /* =====================================================================
    RENDER REPORT
    ===================================================================== */
+/* "10/20 (50%)" — fault-free share of the RECEIVED Rx messages. */
+/* Same, as coloured pieces: fault-free count green, "/received" black, % grey. */
+function ffRuns(rx, extra) {
+  const G = '2E7D32';
+  if (!rx.received) return [{ t: '0/0', color: '000000' }];
+  return [
+    { t: String(rx.healthy), color: G, bold: true },
+    { t: '/' + rx.received, color: '000000', bold: true },
+    { t: ` (${Math.round(rx.healthy / rx.received * 100)}%)`, color: '757575' },   // secondary info: grey
+    ...(extra ? [{ t: extra, color: '000000' }] : []),
+  ];
+}
+function ffRatioHtml(rx) {
+  if (!rx.received) return '0/0';
+  return `<b style="color:var(--green)">${rx.healthy}</b><b style="color:var(--ink-0)">/${rx.received}</b>` +
+         `<span style="color:var(--ink-2)"> (${Math.round(rx.healthy / rx.received * 100)}%)</span>`;
+}
+function ffRatio(rx) {
+  return rx.received ? `${rx.healthy}/${rx.received} (${Math.round(rx.healthy / rx.received * 100)}%)` : '0/0';
+}
+
+/* =====================================================================
+   HEALTH SCORE — explanation shared by the UI and the Word report
+   ===================================================================== */
+const HEALTH_METHOD = {
+  intro: 'The health score (0–100) rates how well an ECU transmits the messages the database assigns to it. It starts at 100 and loses points for four kinds of problem:',
+  rules: [
+    ['Missing messages', '(missing ÷ transmitted messages) × 60', 'max −60'],
+    ['CRC errors',       '10 + number of errors (if any)',          'max −20'],
+    ['Counter breaks',   '6 + number of breaks (if any)',           'max −12'],
+    ['Timing violations','2 per message with a cycle-time violation', 'max −8'],
+  ],
+  status: 'Status: 90–100 healthy · 60–89 degraded · below 60 critical. "silent" = none of its messages seen; "rx-only" = the ECU transmits nothing in this database.',
+  note: 'CRC, counter and timing deductions hit their maximum after a few faults, so the score shows that a fault exists more than how often it occurs — check the counts for that.',
+};
+const fmtPts = (x) => (Math.round(x * 10) / 10).toString();
+/* "100 − 15.4 missing − 12 counter − 8 timing = 65" */
+function healthBreakdownText(n) {
+  const p = n.penalties;
+  if (!p || n.status === 'rx-only') return n.status === 'rx-only' ? 'no transmitted messages — not scored' : '';
+  const parts = [['missing', p.missing], ['CRC', p.crc], ['counter', p.counter], ['timing', p.timing]]
+    .filter(([, v]) => v > 0).map(([k, v]) => `− ${fmtPts(v)} ${k}`);
+  return parts.length ? `100 ${parts.join(' ')} = ${n.health}` : `100, no deductions`;
+}
+
+/* =====================================================================
+   LAZY ROW RENDERING
+   Accordion detail tables (every cycle violation, every counter break) can
+   hold hundreds of thousands of rows on a bad log. Building them all into the
+   DOM up front — while collapsed — is what froze the page. Rows are now
+   generated only when an accordion is opened, LAZY_PAGE at a time, with a
+   "show more" button for the rest.
+   ===================================================================== */
+const LazyRows = new Map();      // key -> {total, rowFn, shown}
+const LazyBodies = new Map();    // accordion body id -> html, inserted on first open
+const LAZY_PAGE = 300;
+function lazyRowsHtml(key, total, rowFn) {
+  LazyRows.set(key, { total, rowFn, shown: 0 });
+  return `<tbody data-lazy="${key}"></tbody></table><div class="lazy-more" data-lazy-more="${key}"></div>`;
+}
+function lazyAppend(tbody) {
+  const key = tbody.getAttribute('data-lazy');
+  const L = LazyRows.get(key);
+  if (!L) return;
+  const end = Math.min(L.total, L.shown + LAZY_PAGE);
+  let h = '';
+  for (let i = L.shown; i < end; i++) h += L.rowFn(i);
+  tbody.insertAdjacentHTML('beforeend', h);
+  L.shown = end;
+  const more = document.querySelector(`[data-lazy-more="${key}"]`);
+  if (more) {
+    const left = L.total - L.shown;
+    more.innerHTML = left > 0
+      ? `<button class="btn" data-lazy-next="${key}">Show ${Math.min(LAZY_PAGE, left).toLocaleString()} more · ${left.toLocaleString()} remaining</button>`
+      : '';
+  }
+}
+function lazyFill(container) {
+  if (container.id && LazyBodies.has(container.id)) {
+    container.innerHTML = LazyBodies.get(container.id);
+    LazyBodies.delete(container.id);
+  }
+  container.querySelectorAll('tbody[data-lazy]').forEach(tb => {
+    const L = LazyRows.get(tb.getAttribute('data-lazy'));
+    if (L && L.shown === 0) lazyAppend(tb);
+  });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-lazy-next]');
+  if (!b) return;
+  const tb = document.querySelector(`tbody[data-lazy="${b.getAttribute('data-lazy-next')}"]`);
+  if (tb) lazyAppend(tb);
+});
+
+/* Remember each channel+database result so flipping back to a channel that
+   was already analysed is instant (no re-analysis). Reset on new log. */
+function analysisCacheKey() {
+  const a = State.selectedKey ? State.dbAssign.get(State.selectedKey) : null;
+  return State.selectedKey + '|' + (a && a.uid != null ? a.uid : State.dbcName);
+}
+function renderReportCached(result) {
+  if (!State.analysisCache) State.analysisCache = new Map();
+  State.analysisCache.set(analysisCacheKey(), result);
+  renderReport(result);
+}
+
 function renderReport({ totalFrames, missing, errors, unknown, violations, e2eList, counterReports, crcReports, nodeReports }) {
   $('reportRoot').classList.remove('hidden');
   $('reportRoot').classList.add('fade-in');
+  LazyRows.clear();
+  LazyBodies.clear();
 
   e2eList = e2eList || [];
   counterReports = counterReports || [];
@@ -4051,6 +5343,7 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
     bus: State.selectedBus, channel: State.selectedChannel,
     logName: (State.logFile && State.logFile.name) || null,
     dbcName: State.dbcName || null,
+    networkName: (State.dbc && State.dbc.dbName) || (State.dbcName ? State.dbcName.replace(/\.[^.]+$/, '') : null),
     logStart: State.logStart, logEnd: State.logEnd,
     generatedAt: new Date(),
   };
@@ -4096,7 +5389,7 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
   tcrc.textContent = totalCrcErrors;
   tcrc.className = 'tab-count' + (totalCrcErrors ? ' alert' : '');
   // Tab Nodes pill — count of non-healthy ECUs
-  const unhealthyNodes = nodeReports.filter(n => n.status !== 'healthy').length;
+  const unhealthyNodes = nodeReports.filter(n => n.status !== 'healthy' && n.status !== 'rx-only').length;
   const tnodes = $('tabNodesCount');
   tnodes.textContent = nodeReports.length;
   tnodes.className = 'tab-count' + (unhealthyNodes ? ' alert' : '');
@@ -4109,12 +5402,25 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
       <svg class="e-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
       All DBC-defined messages were observed on this channel.</div>`;
   } else {
-    let html = `<table class="report-table"><thead><tr>
-      <th>ID</th><th>Message</th><th>DLC</th><th>Cycle</th><th>Transmitter</th></tr></thead><tbody>`;
-    for (const m of missing) {
+    const nSp = missing.filter(m => m.sendClass === 'Spontaneous').length;
+    const nCyc = missing.filter(m => m.sendClass === 'Cyclic').length;
+    const nMix = missing.length - nSp - nCyc;
+    let html = `<div class="missing-split">
+        <span><span class="send-pill cyc">Cyclic</span> <b>${nCyc}</b></span>
+        ${nMix ? `<span><span class="send-pill mixed">Mixed / if active</span> <b>${nMix}</b></span>` : ''}
+        <span><span class="send-pill spont">Spontaneous</span> <b>${nSp}</b></span>
+        <span class="missing-note">Spontaneous messages are only sent on an event, so absence in a log is not necessarily a fault.</span>
+      </div>
+      <table class="report-table"><thead><tr>
+      <th>ID</th><th>Message</th><th>Send type</th><th>DLC</th><th>Cycle</th><th>Transmitter</th></tr></thead><tbody>`;
+    // Cyclic (definite faults) first, spontaneous last
+    const order = { 'Cyclic': 0, 'Cyclic + Spontaneous': 1, 'Cyclic if active': 2, 'Spontaneous': 3 };
+    const sorted = missing.slice().sort((a, b) => ((order[a.sendClass] ?? 9) - (order[b.sendClass] ?? 9)) || (a.id - b.id));
+    for (const m of sorted) {
       html += `<tr>
         <td class="id-cell">${toHex(m.id, m.ext)}</td>
         <td>${m.name}</td>
+        <td><span class="send-pill ${sendPillClass(m.sendClass)}" title="from ${escapeHtml(m.sendSource || '—')}">${m.sendClass || '—'}</span></td>
         <td>${m.dlc}</td>
         <td>${m.cycleTime ? m.cycleTime + ' ms' : '—'}</td>
         <td>${m.transmitter || '—'}</td>
@@ -4194,7 +5500,7 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
           <span class="acc-name">${v.name}</span>
           <span class="acc-sig">nominal ${v.nominal} ms · tol ${(v.nominal*0.9).toFixed(1)}–${(v.nominal*1.1).toFixed(1)} ms</span>
           <span class="acc-spacer"></span>
-          <span class="acc-stat">worst <b>${v.worstDelta.toFixed(1)} ms</b> (±${v.worstDeviation.toFixed(0)}%)</span>
+          <span class="acc-stat">worst Δt <b>${v.worstDelta.toFixed(1)} ms</b> · max deviation <b>±${v.worstDeviation.toFixed(0)}%</b></span>
           <span class="acc-breakcount broken">${v.runs.length} violation${v.runs.length > 1 ? 's' : ''}</span>
         </button>
         <div class="counter-acc-body hidden" id="${rowId}">
@@ -4206,10 +5512,11 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
             <span>Δt range <b>${v.minDelta.toFixed(1)}–${v.maxDelta.toFixed(1)} ms</b></span>
           </div>
           <table class="report-table break-table"><thead><tr>
-            <th>#</th><th>Type</th><th>Δt measured</th><th>Expected</th><th>Deviation</th><th>Prev frame</th><th>Timestamp</th></tr></thead><tbody>`;
-      v.runs.forEach((r, i) => {
+            <th>#</th><th>Type</th><th>Δt measured</th><th>Expected</th><th>Deviation</th><th>Prev frame</th><th>Timestamp</th></tr></thead>`;
+      html += lazyRowsHtml(`cyc-${idx}`, v.runs.length, (i) => {
+        const r = v.runs[i];
         const tone = r.worstDeviation > 25 ? 'err' : 'warn';
-        html += `<tr>
+        return `<tr>
           <td style="color:var(--ink-3)">${i + 1}</td>
           <td><span class="break-kind ${r.kind === 'late' ? 'skip' : 'repeat'}">${r.kind}</span></td>
           <td class="${tone}">${r.deltaMs.toFixed(1)} ms${r.missedCycles ? ` <span style="color:var(--ink-3)">(≈${r.missedCycles} cycle${r.missedCycles > 1 ? 's' : ''} missed)</span>` : ''}</td>
@@ -4219,13 +5526,14 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
           <td class="break-ts">${r.endTs.toFixed(6)} s</td>
         </tr>`;
       });
-      html += `</tbody></table></div></div>`;
+      html += `</div></div>`;
     });
     $('bodyCycle').innerHTML = html;
     $('bodyCycle').querySelectorAll('.counter-acc-head').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = $(btn.getAttribute('data-target'));
         const isOpen = !target.classList.contains('hidden');
+        if (!isOpen) lazyFill(target);
         target.classList.toggle('hidden', isOpen);
         btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
         btn.classList.toggle('open', !isOpen);
@@ -4272,7 +5580,7 @@ function renderReport({ totalFrames, missing, errors, unknown, violations, e2eLi
         : '<span style="color:var(--ink-3);font-size:11px;font-family:var(--mono)">—</span>';
 
       const cntChips = e.counterSignals.length
-        ? e.counterSignals.map(s => `<span class="sig-chip cnt">${s.name}<span class="sig-bits">${s.length}b</span></span>`).join('')
+        ? e.counterSignals.map(s => `<span class="sig-chip cnt" title="E2E counter: bits ${s.startBit}–${s.startBit + s.length - 1}">${s.name}<span class="sig-bits">${s.length}b @${s.startBit}</span></span>`).join('')
         : '<span style="color:var(--ink-3);font-size:11px;font-family:var(--mono)">—</span>';
 
       // Reasons: each becomes its own small badge so the user sees WHY this
@@ -4380,7 +5688,9 @@ function renderCounterReports(reports) {
         <span>range <b>0–${r.mod - 1}</b></span>
         <span>cycle <b>${r.cycleSec > 0 ? (r.cycleSec * 1000).toFixed(1) + ' ms' : '—'}</b> <span style="color:var(--ink-3)">(${r.cycleSource})</span></span>
         ${lostTotal > 0 ? `<span><b>~${lostTotal}</b> frames lost (est.)</span>` : ''}
-        ${r.gapSteps ? `<span title="Steps where the log skips several cycles but the counter advanced by exactly that many — consistent, not an error."><b>${r.gapSteps.toLocaleString()}</b> log gaps (OK)</span>` : ''}
+        ${r.gapSteps ? `<span title="Frame(s) missing from the LOG: the time gap is k cycles and the counter advanced by exactly k, so the ECU counted correctly. Not reported as breaks. First: ${(r.gapEvents || []).slice(0, 8).map(g => g.currTs.toFixed(6) + ' s (' + g.prevValue + '→' + g.currValue + ', ' + g.cycles + ' cyc)').join(' · ')}"><b>${r.gapSteps.toLocaleString()}</b> log gaps (OK, not breaks)</span>` : ''}
+        ${r.duplicates ? `<span title="Same frame logged twice (identical payload, < 0.2 cycle apart). Ignored."><b>${r.duplicates.toLocaleString()}</b> duplicate log entries ignored</span>` : ''}
+        ${r.excludedUnreliable ? `<span title="Frames the parser flagged as unreliable (payload shorter than DLC or containing file-structure bytes). Excluded."><b>${r.excludedUnreliable.toLocaleString()}</b> unreliable frames excluded</span>` : ''}
         ${r.unjudged ? `<span title="Gaps longer than one full counter wrap — cannot be judged."><b>${r.unjudged.toLocaleString()}</b> not judged</span>` : ''}
       </div>`;
 
@@ -4400,30 +5710,40 @@ function renderCounterReports(reports) {
       html += `<div class="counter-clean-note">Counter increments cleanly by 1 (mod ${r.mod}) across all ${r.totalSamples} samples — no gaps or repeats.</div>`;
     } else {
       html += `<table class="report-table break-table"><thead><tr>
-        <th>#</th><th>Type</th><th>Transition</th><th>Expected</th><th>Δ / Lost</th><th>Timestamp</th></tr></thead><tbody>`;
-      r.breaks.forEach((b, i) => {
+        <th>#</th><th>Type</th><th>Transition</th><th>Expected</th><th>Δ / Lost</th><th>Δt</th><th>Timestamp</th></tr></thead>`;
+      html += lazyRowsHtml(`cnt-${idx}`, r.breaks.length, (i) => {
+        const b = r.breaks[i];
+        let out = '';
         const expectedNext = (b.prevValue + (b.expected != null ? b.expected : 1)) % r.mod;
         const tone = b.kind === 'repeat' ? 'warn' : 'err';
-        html += `<tr>
+        out += `<tr>
           <td style="color:var(--ink-3)">${i + 1}</td>
           <td><span class="break-kind ${b.kind}">${b.kind}</span></td>
           <td class="break-transition">${b.prevValue}<span class="arrow">→</span><span class="vbad ${tone}">${b.currValue}</span></td>
           <td style="color:var(--ink-2)">${expectedNext}${b.cycles > 1 ? ` <span style="color:var(--ink-3)" title="Time gap to previous frame, in nominal cycles">(Δt≈${b.cycles} cyc)</span>` : ''}</td>
           <td class="${tone}">Δ=${b.delta} vs ${b.expected} expected${b.lost ? ` · ${b.lost} lost` : ''}</td>
+          <td style="color:var(--ink-2)">${b.dtMs != null ? b.dtMs.toFixed(2) + ' ms' : '—'}</td>
           <td class="break-ts">${b.currTs.toFixed(6)} s</td>
         </tr>`;
+        // Raw payload of both frames — to match 1:1 against the CANoe Trace window.
+        if (b.prevRaw != null) {
+          out += `<tr class="ctx-row"><td></td><td colspan="6">
+            <span class="ctx-label">prev frame:</span> <span class="raw-bytes">${b.prevTs.toFixed(6)} s ${escapeHtml(b.prevDir)} · ${b.prevRaw}</span><br>
+            <span class="ctx-label">this frame:</span> <span class="raw-bytes">${b.currTs.toFixed(6)} s ${escapeHtml(b.currDir)} · ${b.currRaw}</span>
+          </td></tr>`;
+        }
         // Context row: the raw decoded counter values around this break, so it
         // can be checked directly against the measurement plot.
         if (b.context && b.context.length) {
           const cells = b.context.map(cx =>
             `<span class="ctx-cell${cx.isBreak ? ' ctx-break' : ''}" title="${cx.ts.toFixed(6)} s">${cx.value}</span>`
           ).join('<span class="ctx-sep">·</span>');
-          html += `<tr class="ctx-row"><td></td><td colspan="5">
+          out += `<tr class="ctx-row"><td></td><td colspan="6">
             <span class="ctx-label">decoded values:</span> ${cells}
           </td></tr>`;
         }
+        return out;
       });
-      html += '</tbody></table>';
     }
 
     html += '</div>';   // counter-acc-body
@@ -4437,6 +5757,7 @@ function renderCounterReports(reports) {
     btn.addEventListener('click', () => {
       const target = $(btn.getAttribute('data-target'));
       const isOpen = !target.classList.contains('hidden');
+      if (!isOpen) lazyFill(target);
       target.classList.toggle('hidden', isOpen);
       btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
       btn.classList.toggle('open', !isOpen);
@@ -4502,7 +5823,8 @@ function renderCrcReports(reports) {
           : `<span class="acc-breakcount clean">all valid</span>`}
       </button>`;
 
-    html += `<div class="counter-acc-body hidden" id="${rowId}">`;
+    const outerHtml = html;          // body is inserted lazily on first open
+    html = '';
     html += `<div class="counter-msg-stats">
         <span><b>${r.checked.toLocaleString()}</b> frames checked</span>
         <span><b>${r.okCount.toLocaleString()}</b> valid</span>
@@ -4555,7 +5877,8 @@ function renderCrcReports(reports) {
         html += `<div class="seq-ellipsis" style="padding:8px 22px">+${(r.mismatchCount - r.mismatches.length).toLocaleString()} more mismatches</div>`;
       }
     }
-    html += '</div></div>';
+    LazyBodies.set(rowId, html);
+    html = outerHtml + `<div class="counter-acc-body hidden" id="${rowId}"></div></div>`;
   });
 
   root.innerHTML = html;
@@ -4564,6 +5887,7 @@ function renderCrcReports(reports) {
     btn.addEventListener('click', () => {
       const target = $(btn.getAttribute('data-target'));
       const isOpen = !target.classList.contains('hidden');
+      if (!isOpen) lazyFill(target);
       target.classList.toggle('hidden', isOpen);
       btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
       btn.classList.toggle('open', !isOpen);
@@ -4588,8 +5912,8 @@ function renderNodeReports(reports) {
     return;
   }
 
-  const statusColor = { healthy: 'var(--green)', degraded: '#C77D2E', critical: 'var(--red)', silent: 'var(--red)' };
-  const statusLabel = { healthy: 'healthy', degraded: 'degraded', critical: 'critical', silent: 'silent' };
+  const statusColor = { healthy: 'var(--green)', degraded: '#C77D2E', critical: 'var(--red)', silent: 'var(--red)', 'rx-only': 'var(--ink-2)' };
+  const statusLabel = { healthy: 'healthy', degraded: 'degraded', critical: 'critical', silent: 'silent', 'rx-only': 'rx only' };
   const healthy = reports.filter(r => r.status === 'healthy').length;
   const degraded = reports.filter(r => r.status === 'degraded').length;
   const bad = reports.filter(r => r.status === 'critical' || r.status === 'silent').length;
@@ -4603,13 +5927,25 @@ function renderNodeReports(reports) {
       <span style="margin-left:auto; font-style:italic; font-family:var(--serif); font-size:12px; color:var(--ink-2)">
         Per-ECU: transmitted messages observed vs. missing, + timing / counter / CRC faults
       </span>
-    </div>`;
+    </div>
+    <details class="health-help">
+      <summary>How is the health score calculated?</summary>
+      <p>${HEALTH_METHOD.intro}</p>
+      <table class="report-table"><thead><tr><th>Problem</th><th>Deduction</th><th>Limit</th></tr></thead><tbody>
+        ${HEALTH_METHOD.rules.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}
+      </tbody></table>
+      <p>${HEALTH_METHOD.status}</p>
+      <p class="health-note">Example: 9 of 35 messages missing, 812 counter breaks, 9 messages with timing violations, no CRC errors →
+        100 − (9/35 × 60 = 15.4) − 12 − 8 = <b>65</b> (degraded). ${HEALTH_METHOD.note}</p>
+    </details>`;
 
   reports.forEach((r, idx) => {
     const rowId = `node-detail-${idx}`;
     const col = statusColor[r.status] || 'var(--ink-2)';
-    const isBad = r.status !== 'healthy';
+    const rx = r.rx || { total: 0, received: 0, healthy: 0, missing: 0, faulty: 0, messages: [] };
+    const isBad = (r.status !== 'healthy' && r.status !== 'rx-only') || rx.healthy < rx.total;
     const obsPct = r.total ? Math.round(r.observedCount / r.total * 100) : 0;
+    const rxOkCol = rx.total && rx.healthy === rx.total ? 'var(--green)' : (rx.total ? 'var(--red)' : 'var(--ink-3)');
 
     html += `<div class="counter-acc ${isBad ? 'has-breaks' : 'clean'}">
       <button class="counter-acc-head" data-target="${rowId}" aria-expanded="false">
@@ -4617,15 +5953,18 @@ function renderNodeReports(reports) {
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
         </span>
         <span class="acc-id" style="min-width:auto">${escapeHtml(r.node)}</span>
-        <span class="acc-sig">${r.observedCount}/${r.total} msgs seen · ${obsPct}%</span>
+        <span class="acc-sig">Tx ${r.observedCount}/${r.total} seen${r.total ? ' · ' + obsPct + '%' : ''}</span>
+        <span class="acc-sig" style="color:${rxOkCol}" title="Rx messages defined in DBC · received on bus · fault-free / received">Rx ${rx.received}/${rx.total} received · ${rx.missing} not received · ${ffRatioHtml(rx)} fault-free</span>
         <span class="acc-spacer"></span>
-        <span class="node-health" style="color:${col}">
+        <span class="node-health" style="color:${col}" title="${escapeHtml(healthBreakdownText(r))}">
           <span class="node-health-dot" style="background:${col}"></span>
           ${r.health} · ${statusLabel[r.status]}
         </span>
       </button>`;
 
-    html += `<div class="counter-acc-body hidden" id="${rowId}">`;
+    // Body HTML is built as a string but only turned into DOM when opened.
+    const outerHtml = html;
+    html = '';
     html += `<div class="counter-msg-stats">
         <span><b>${r.total}</b> transmitted</span>
         <span><b>${r.observedCount}</b> observed</span>
@@ -4633,7 +5972,8 @@ function renderNodeReports(reports) {
         <span><b>${r.violations}</b> timing</span>
         <span><b>${r.counterBreaks}</b> counter breaks</span>
         <span><b>${r.crcErrors}</b> CRC errors</span>
-      </div>`;
+      </div>
+      <div class="health-breakdown">Health score: <b>${escapeHtml(healthBreakdownText(r))}</b></div>`;
 
     html += `<table class="report-table break-table"><thead><tr>
       <th>ID</th><th>Message</th><th>DLC</th><th>Cycle</th><th>Status</th><th>Frames</th><th>Faults</th></tr></thead><tbody>`;
@@ -4656,7 +5996,43 @@ function renderNodeReports(reports) {
       </tr>`;
     }
     html += '</tbody></table>';
-    html += '</div></div>';
+
+    // ---- Rx coverage (messages this ECU must receive per the DBC) ----
+    if (rx.total) {
+      const pct = (n) => Math.round(n / rx.total * 100);
+      html += `<div class="counter-msg-stats" style="margin-top:14px">
+          <span style="color:var(--ink-1)"><b>Rx coverage</b></span>
+          <span><b>${rx.total}</b> Rx defined in DBC</span>
+          <span><b>${rx.received}</b> received (${pct(rx.received)}%)</span>
+          <span style="color:${rx.missing ? 'var(--red)' : 'inherit'}"><b>${rx.missing}</b> not received (${pct(rx.missing)}%)</span>
+          <span>${ffRatioHtml(rx)} fault-free of received</span>
+          <span style="color:${rx.faulty ? 'var(--red)' : 'inherit'}"><b>${rx.faulty}</b> received with faults</span>
+        </div>`;
+      html += `<table class="report-table break-table"><thead><tr>
+        <th>ID</th><th>Rx message</th><th>From</th><th>Cycle</th><th>Status</th><th>Frames</th><th>Checks</th><th>Faults</th></tr></thead><tbody>`;
+      for (const m of rx.messages) {
+        const faults = [];
+        if (m.cycleViolations) faults.push(`<span class="vbad err">${m.cycleViolations} timing</span>`);
+        if (m.counterBreaks) faults.push(`<span class="vbad err">${m.counterBreaks} counter</span>`);
+        if (m.crcErrors) faults.push(`<span class="vbad err">${m.crcErrors} CRC</span>`);
+        const statusCell = !m.observed
+          ? '<span style="color:var(--red)">● not received</span>'
+          : (m.healthy ? '<span style="color:var(--green)">● OK</span>' : '<span style="color:var(--red)">● faulty</span>');
+        html += `<tr${m.observed ? '' : ' style="opacity:0.75"'}>
+          <td class="id-cell">${m.idHex}</td>
+          <td>${escapeHtml(m.name)}</td>
+          <td style="color:var(--ink-2)">${escapeHtml(m.transmitter || '—')}</td>
+          <td>${m.cycleTime ? m.cycleTime + ' ms' : '—'}</td>
+          <td>${statusCell}</td>
+          <td style="color:var(--ink-2)">${m.framesSeen ? m.framesSeen.toLocaleString() : '—'}</td>
+          <td style="color:var(--ink-3)">${m.checks.length ? m.checks.join(' · ') : 'presence only'}</td>
+          <td>${faults.length ? faults.join(' ') : '<span style="color:var(--ink-3)">—</span>'}</td>
+        </tr>`;
+      }
+      html += '</tbody></table>';
+    }
+    LazyBodies.set(rowId, html);
+    html = outerHtml + `<div class="counter-acc-body hidden" id="${rowId}"></div></div>`;
   });
 
   root.innerHTML = html;
@@ -4665,24 +6041,30 @@ function renderNodeReports(reports) {
     btn.addEventListener('click', () => {
       const target = $(btn.getAttribute('data-target'));
       const isOpen = !target.classList.contains('hidden');
+      if (!isOpen) lazyFill(target);
       target.classList.toggle('hidden', isOpen);
       btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
       btn.classList.toggle('open', !isOpen);
     });
   });
 }
-function wireDropzone(zoneId, inputId, handler) {
+function wireDropzone(zoneId, inputId, handler, multi) {
   const zone = $(zoneId);
   const input = $(inputId);
+  const deliver = (files) => {
+    if (!files || !files[0]) return;
+    handler(multi ? [...files] : files[0]);
+  };
   zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
   zone.addEventListener('drop', (e) => {
     e.preventDefault();
     zone.classList.remove('drag');
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) handler(e.dataTransfer.files[0]);
+    deliver(e.dataTransfer.files);
   });
   input.addEventListener('change', (e) => {
-    if (e.target.files && e.target.files[0]) handler(e.target.files[0]);
+    deliver(e.target.files);
+    if (multi) e.target.value = '';   // allow re-selecting the same files
   });
 }
 
@@ -4702,14 +6084,16 @@ async function handleLogFile(file) {
       // Yield twice so the status text paints before the synchronous parse.
       await new Promise(r => setTimeout(r, 30));
       await new Promise(r => requestAnimationFrame(r));
-      frames = await parseBlf(buf);
+      frames = await parseBlf(buf, (frac) => {
+        $('logProgress').textContent = `Parsing BLF (${fmtSize(file.size)})… ${Math.round(frac * 100)}%`;
+      });
     } else {
       format = lower.endsWith('.asc') ? 'asc' : 'txt';
-      const text = await readFileAsText(file);
       $('logProgress').textContent = `Parsing ${format.toUpperCase()} (${fmtSize(file.size)})…`;
-      await new Promise(r => setTimeout(r, 30));
       await new Promise(r => requestAnimationFrame(r));
-      frames = parseAsc(text);
+      frames = await parseAscFile(file, (frac) => {
+        $('logProgress').textContent = `Parsing ${format.toUpperCase()} (${fmtSize(file.size)})… ${Math.round(frac * 100)}%`;
+      });
     }
   } catch (err) {
     $('logProgress').classList.add('hidden');
@@ -4729,7 +6113,20 @@ async function handleLogFile(file) {
   // Canonical frame table is built lazily (only when the user clicks Export),
   // so loading a 95 MB log doesn't pay for a second multi-million-row copy.
   State.frameTable = null;
-  State.channelStats = computeChannelStats(frames);
+  $('logProgress').classList.remove('hidden');
+  State.channelStats = await computeChannelStats(frames, (frac) => {
+    $('logProgress').textContent = `Indexing channels… ${Math.round(frac * 100)}%`;
+  });
+  $('logProgress').classList.add('hidden');   // also fills framesByChannel + channelIdProfiles
+  State.analysisCache = new Map();
+  State.bgToken = (State.bgToken || 0) + 1;      // cancel pre-analysis of the old log
+  // A new log invalidates earlier channel ↔ database matches (manual ones
+  // included — channel numbers may mean different buses in the new log).
+  State.dbAssign = new Map();
+  if (State.selectedKey && !State.channelStats.has(State.selectedKey)) {
+    State.selectedKey = null; State.selectedBus = null; State.selectedChannel = null;
+  }
+  if (State.dbLibrary.length) { autoMatchDatabases(); renderDbPanel(); }
 
   // Hide the dropzone now that a file is loaded — the meta-bar replaces it.
   // The "Change" button on the meta-bar brings it back when the user wants
@@ -4737,10 +6134,13 @@ async function handleLogFile(file) {
   $('dropLog').classList.add('hidden');
   $('logMeta').classList.remove('hidden');
   $('logName').textContent = file.name;
-  $('logFrames').textContent = frames.filter(f => !f.isError).length.toLocaleString();
-  $('logErrors').textContent = frames.filter(f => f.isError).length.toLocaleString();
+  let nFrames = 0, nErrors = 0;
+  for (const s of State.channelStats.values()) { nFrames += s.frames; nErrors += s.errors; }
+  $('logFrames').textContent = nFrames.toLocaleString();
+  $('logErrors').textContent = nErrors.toLocaleString();
   $('logSize').textContent = fmtSize(file.size);
-  $('logFormat').textContent = format.toUpperCase();
+  const fdCount = State.fdCount || 0;
+  $('logFormat').textContent = format.toUpperCase() + (fdCount ? ` · CAN FD ${fdCount.toLocaleString()} frames` : '');
 
   // Log time span — first/last timestamp across all frames (any channel/bus).
   //
@@ -4754,11 +6154,12 @@ async function handleLogFile(file) {
   // high percentile as the reference; if the raw max is implausibly far beyond
   // that reference, we treat the tail as outliers and report the last
   // in-family timestamp instead.
-  const ts = [];
-  for (const f of frames) {
-    if (Number.isFinite(f.timestamp) && f.timestamp > 0) ts.push(f.timestamp);
-  }
-  ts.sort((a, b) => a - b);
+  // Float64Array + native numeric sort: several times faster than sorting a
+  // plain array with a comparator on multi-million-frame logs.
+  // Timestamps were collected during channel indexing; sort only if the log
+  // is not already in time order (ASC almost always is).
+  const ts = State.logTimestamps.ts;
+  if (!State.logTimestamps.ordered) ts.sort();
 
   let tMin, tMax;
   if (ts.length === 0) {
@@ -4850,11 +6251,20 @@ function buildChannelUi() {
       </div>
       <div class="ch-count">${s.frames.toLocaleString()}</div>
       <div class="ch-name" style="color:var(--ink-3);font-size:11px;margin-top:4px">${s.errors} err</div>
+      ${channelDbLine(key)}
     `;
     grid.appendChild(card);
   }
 
-  if (entries.length > 0) select.value = entries[0][0];
+  if (entries.length > 0) select.value = State.selectedKey && State.channelStats.has(State.selectedKey) ? State.selectedKey : entries[0][0];
+}
+
+function channelDbLine(key) {
+  if (!State.dbLibrary.length) return '';
+  const a = State.dbAssign.get(key);
+  const entry = a && a.uid != null ? dbEntry(a.uid) : null;
+  if (!entry) return `<div class="ch-db none">no database matched</div>`;
+  return `<div class="ch-db" title="${escapeHtml(entry.name)}">${entry.kind} · <b>${escapeHtml(entry.name)}</b></div>`;
 }
 
 function confirmChannel() {
@@ -4867,59 +6277,289 @@ function confirmChannel() {
   $('panelDbc').classList.remove('hidden');
   $('panelDbc').classList.add('fade-in');
   setStep(3);
-  $('panelDbc').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderDbPanel();
+  // If the library already holds a database for this channel, analyse now.
+  const a = State.dbAssign.get(key);
+  if (a && a.uid != null) analyzeChannel(key);
+  else $('panelDbc').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function handleDbcFile(file) {
-  $('dbcProgress').classList.remove('hidden');
-  try {
-    const text = await readFileAsText(file);
-    await new Promise(r => setTimeout(r, 30));
-    const dbc = parseDbc(text);
+/* =====================================================================
+   DATABASE LIBRARY + AUTO-MATCHING
+   Any number of DBC / LDF files can be loaded at once. Each log channel is
+   scored against every bus-compatible database:
+     recall    = share of the IDs seen on the channel that the DB defines
+     precision = share of the DB's messages that appear on the channel
+     (a hit whose DLC disagrees with the DB counts only 0.6)
+     score     = F2 (recall-weighted: a whole-vehicle DB that also covers
+                 other buses must not be penalised much for its extra IDs)
+   CAN channels only consider DBCs; LIN channels prefer LDFs, but a DBC
+   whose IDs all fit the 6-bit LIN range is accepted too. Assignment is
+   greedy, best pair first, one DB per channel; a DB is only reused for a
+   second channel when it still fits it well (score ≥ 0.5). Manual choices
+   in the table always win and survive re-matching.
+   ===================================================================== */
+let _dbUid = 0;
+const MATCH_MIN_SCORE = 0.25;
+const MATCH_REUSE_SCORE = 0.5;
 
-    $('dbcProgress').classList.add('hidden');
+function dbEntry(uid) { return State.dbLibrary.find(e => e.uid === uid) || null; }
 
-    if (dbc.messages.size === 0) {
-      showToast('No BO_ messages parsed from this DBC.');
-      return;
-    }
-
-    State.dbc = dbc;
-    $('dropDbc').classList.add('hidden');
-    $('dbcMeta').classList.remove('hidden');
-    $('dbcName').textContent = file.name;
-    State.dbcName = file.name;
-    $('dbcMsgs').textContent = dbc.messages.size;
-    let withCycle = 0, withE2E = 0;
-    for (const [, m] of dbc.messages) {
-      if (m.cycleTime) withCycle++;
-      if (detectE2EProtection(m)) withE2E++;
-    }
-    $('dbcCycle').textContent = withCycle;
-    $('dbcE2E').textContent = withE2E;
-    $('dbcSize').textContent = fmtSize(file.size);
-
-    // Auto-run. Show a status first and yield to the browser so the spinner
-    // actually paints before the (synchronous, possibly multi-second) analysis
-    // of a multi-million-frame log begins — this keeps the click responsive.
-    $('statusEngine').textContent = 'Analyzing…';
-    setTimeout(() => {
-      requestAnimationFrame(() => {
-        try { runAnalysis(); }
-        catch (e) { showToast('Analysis error: ' + e.message); $('statusEngine').textContent = 'Analysis failed'; }
-      });
-    }, 50);
-  } catch (err) {
-    $('dbcProgress').classList.add('hidden');
-    showToast('DBC parse error: ' + err.message);
+function buildChannelIdProfiles() {
+  const profiles = new Map();
+  for (const f of State.frames) {
+    if (f.isError || f.id == null) continue;
+    const key = channelKey(f.bus || 'CAN', f.channel);
+    let p = profiles.get(key);
+    if (!p) { p = new Map(); profiles.set(key, p); }
+    let e = p.get(f.id);
+    if (!e) { e = { n: 0, dlc: f.dlc, len: f.data ? f.data.length : null }; p.set(f.id, e); }
+    e.n++;
   }
+  State.channelIdProfiles = profiles;
+  return profiles;
+}
+
+function dbCompatible(entry, bus) {
+  if (bus === 'LIN') {
+    if (entry.kind === 'LDF') return true;
+    for (const id of entry.db.messages.keys()) if (id > 0x3F) return false;
+    return true;
+  }
+  return entry.kind === 'DBC';
+}
+
+function scoreMatch(profile, entry) {
+  const msgs = entry.db.messages;
+  if (!profile || profile.size === 0 || msgs.size === 0) return null;
+  let hits = 0, hitW = 0;
+  for (const [id, p] of profile) {
+    const m = msgs.get(id);
+    if (!m) continue;
+    hits++;
+    hitW += (m.dlc === p.dlc || m.dlc === p.len) ? 1 : 0.6;
+  }
+  let seen = profile.size;
+  if (entry.db.ignoreIds) for (const id of entry.db.ignoreIds) if (profile.has(id) && !msgs.has(id)) seen--;
+  const recall = seen > 0 ? hitW / seen : 0;
+  const precision = hitW / msgs.size;
+  const b2 = 4;
+  let score = (recall + precision) > 0 ? (1 + b2) * precision * recall / (b2 * precision + recall) : 0;
+  if (entry.kind === 'LDF') score += 0.001;   // tie-break: native LIN database
+  return { score: Math.min(1, score), recall, precision, hits, seen };
+}
+
+function autoMatchDatabases() {
+  if (!State.frames.length) return;
+  const profiles = State.channelIdProfiles || buildChannelIdProfiles();
+  const prev = State.dbAssign;
+  const next = new Map();
+  const pairs = [];
+  for (const [key, s] of State.channelStats) {
+    const old = prev.get(key);
+    if (old && old.manual && (old.uid == null || dbEntry(old.uid))) {
+      const e = old.uid != null ? dbEntry(old.uid) : null;
+      next.set(key, { ...(e ? scoreMatch(profiles.get(key), e) || {} : {}), uid: old.uid, manual: true });
+      continue;
+    }
+    for (const e of State.dbLibrary) {
+      if (!dbCompatible(e, s.bus)) continue;
+      const r = scoreMatch(profiles.get(key), e);
+      if (r && r.score >= MATCH_MIN_SCORE) pairs.push({ key, uid: e.uid, ...r });
+    }
+  }
+  pairs.sort((a, b) => b.score - a.score);
+  const usedDb = new Set([...next.values()].map(a => a.uid).filter(u => u != null));
+  for (const p of pairs) {                       // pass 1: one DB per channel
+    if (next.has(p.key) || usedDb.has(p.uid)) continue;
+    next.set(p.key, { ...p, manual: false });
+    usedDb.add(p.uid);
+  }
+  for (const p of pairs) {                       // pass 2: reuse only on a strong fit
+    if (next.has(p.key) || p.score < MATCH_REUSE_SCORE) continue;
+    next.set(p.key, { ...p, manual: false });
+  }
+  for (const key of State.channelStats.keys()) {
+    if (!next.has(key)) next.set(key, { uid: null, manual: false });
+  }
+  State.dbAssign = next;
+}
+
+async function handleDbFiles(fileList) {
+  const files = [...fileList].filter(f => /\.(dbc|ldf)$/i.test(f.name));
+  const skipped = fileList.length - files.length;
+  if (!files.length) { showToast('Only .dbc and .ldf files are accepted.'); return; }
+  const prog = $('dbcProgress');
+  prog.classList.remove('hidden');
+  const failed = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    prog.textContent = `Parsing ${file.name} (${i + 1}/${files.length})…`;
+    await new Promise(r => setTimeout(r, 10));
+    try {
+      const text = await readFileAsText(file);
+      const isLdf = /\.ldf$/i.test(file.name);
+      const db = isLdf ? parseLdf(text) : parseDbc(text);
+      if (db.messages.size === 0) { failed.push(`${file.name} (no ${isLdf ? 'frames' : 'BO_ messages'})`); continue; }
+      let nCycle = 0, nE2E = 0;
+      for (const [, m] of db.messages) {
+        if (m.cycleTime) nCycle++;
+        if (detectE2EProtection(m)) nE2E++;
+      }
+      const entry = { uid: ++_dbUid, name: file.name, kind: isLdf ? 'LDF' : 'DBC', size: file.size, db, nMsgs: db.messages.size, nCycle, nE2E };
+      // Re-uploading a file with the same name replaces it (and keeps any
+      // manual assignment pointing at the new copy).
+      const old = State.dbLibrary.findIndex(e => e.name === file.name);
+      if (old >= 0) {
+        const oldUid = State.dbLibrary[old].uid;
+        State.dbLibrary[old] = entry;
+        for (const a of State.dbAssign.values()) if (a.uid === oldUid) a.uid = entry.uid;
+      } else {
+        State.dbLibrary.push(entry);
+      }
+    } catch (err) {
+      failed.push(`${file.name} (${err.message})`);
+    }
+  }
+  prog.classList.add('hidden');
+  if (failed.length) showToast('Could not load: ' + failed.join(', '));
+  else if (skipped) showToast(`${skipped} file(s) skipped — only .dbc / .ldf are accepted.`);
+
+  autoMatchDatabases();
+  renderDbPanel();
+  buildChannelUi();
+
+  const a = State.selectedKey ? State.dbAssign.get(State.selectedKey) : null;
+  if (!(a && a.uid != null)) scheduleWarmCache();
+  if (a && a.uid != null) analyzeChannel(State.selectedKey);
+  else if (State.selectedKey) showToast(`No loaded database matches ${channelLabel(State.selectedBus, State.selectedChannel)} — pick one in the table.`);
+}
+
+function removeDb(uid) {
+  State.dbLibrary = State.dbLibrary.filter(e => e.uid !== uid);
+  for (const a of State.dbAssign.values()) if (a.uid === uid) { a.uid = null; a.manual = false; }
+  autoMatchDatabases();
+  renderDbPanel();
+  buildChannelUi();
+}
+
+function setManualDb(key, uidStr) {
+  const uid = uidStr === '' ? null : parseInt(uidStr, 10);
+  const e = uid != null ? dbEntry(uid) : null;
+  const profiles = State.channelIdProfiles || buildChannelIdProfiles();
+  State.dbAssign.set(key, { ...(e ? scoreMatch(profiles.get(key), e) || {} : {}), uid, manual: true });
+  renderDbPanel();
+  buildChannelUi();
+  if (key === State.selectedKey && uid != null && !$('reportRoot').classList.contains('hidden')) analyzeChannel(key);
+}
+
+function resetAutoMatch() {
+  for (const a of State.dbAssign.values()) a.manual = false;
+  autoMatchDatabases();
+  renderDbPanel();
+  buildChannelUi();
+}
+
+function renderDbPanel() {
+  const lib = State.dbLibrary;
+  $('dropDbc').classList.toggle('compact', lib.length > 0);
+  $('dropDbcTitle').innerHTML = lib.length
+    ? 'Add more <em>.dbc</em> / <em>.ldf</em> files'
+    : 'Drop your <em>.dbc</em> / <em>.ldf</em> files here';
+
+  $('dbList').innerHTML = lib.map(e => `
+    <div class="db-item is-${e.kind.toLowerCase()}">
+      <span class="db-kind ${e.kind.toLowerCase()}">${e.kind}</span>
+      <span class="name" title="${escapeHtml(e.name)}">${escapeHtml(e.name)}</span>
+      <span class="stats">
+        <span><b>${e.nMsgs}</b> ${e.kind === 'LDF' ? 'frames' : 'messages'}</span>
+        <span><b>${e.nCycle}</b> with cycle time</span>
+        <span><b>${e.nE2E}</b> E2E</span>
+        ${e.kind === 'LDF' && e.db.linSpeedKbps ? `<span><b>${e.db.linSpeedKbps}</b> kbps</span>` : ''}
+        <span><b>${fmtSize(e.size)}</b></span>
+      </span>
+      <button class="db-remove" data-remove="${e.uid}" title="Remove this database">×</button>
+    </div>`).join('');
+  $('dbList').querySelectorAll('[data-remove]').forEach(b =>
+    b.addEventListener('click', () => removeDb(parseInt(b.dataset.remove, 10))));
+
+  const host = $('dbMatch');
+  if (!lib.length || !State.channelStats.size) { host.innerHTML = ''; return; }
+
+  const entries = [...State.channelStats.entries()].sort((a, b) => {
+    if (a[1].bus !== b[1].bus) return a[1].bus === 'CAN' ? -1 : 1;
+    return a[1].channel - b[1].channel;
+  });
+  const anyManual = [...State.dbAssign.values()].some(a => a.manual);
+  const rows = entries.map(([key, s]) => {
+    const a = State.dbAssign.get(key) || { uid: null };
+    const opts = ['<option value="">— none —</option>'].concat(
+      lib.filter(e => dbCompatible(e, s.bus)).map(e =>
+        `<option value="${e.uid}" ${a.uid === e.uid ? 'selected' : ''}>${e.kind} · ${escapeHtml(e.name)}</option>`));
+    let scoreCell = '<span class="match-sub">—</span>';
+    if (a.uid != null && a.score != null) {
+      const pct = Math.round(a.score * 100);
+      const cls = a.score >= 0.6 ? '' : a.score >= 0.35 ? 'mid' : 'low';
+      scoreCell = `<div class="match-score"><div class="match-bar ${cls}"><span style="width:${pct}%"></span></div>${pct}%</div>
+        <div class="match-sub">${a.hits}/${a.seen} seen IDs defined · ${Math.round(a.precision * 100)}% of DB present</div>`;
+    }
+    const sel = key === State.selectedKey;
+    return `<tr class="${sel ? 'is-selected' : ''}">
+      <td><span class="db-kind ${s.bus === 'LIN' ? 'ldf' : 'dbc'}">${s.bus}</span> Channel ${s.channel}</td>
+      <td>${s.frames.toLocaleString()}</td>
+      <td><select class="channel-select" data-assign="${escapeHtml(key)}">${opts.join('')}</select>${a.manual ? '<span class="match-flag">MANUAL</span>' : (a.uid != null ? '<span class="match-flag">AUTO</span>' : '')}</td>
+      <td>${scoreCell}</td>
+      <td><button class="btn ${sel ? 'primary' : ''}" data-analyze="${escapeHtml(key)}" ${a.uid == null ? 'disabled' : ''}>Analyze</button></td>
+    </tr>`;
+  }).join('');
+
+  host.innerHTML = `
+    <div class="match-head">Channel ↔ database matching
+      ${anyManual ? '<button class="btn" id="dbRematch" style="margin-left:12px;padding:4px 10px;font-size:10px">Reset to auto-match</button>' : ''}
+    </div>
+    <table class="match-table">
+      <thead><tr><th>Channel</th><th>Frames</th><th>Database</th><th>Match</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  host.querySelectorAll('[data-assign]').forEach(s =>
+    s.addEventListener('change', () => setManualDb(s.dataset.assign, s.value)));
+  host.querySelectorAll('[data-analyze]').forEach(b =>
+    b.addEventListener('click', () => analyzeChannel(b.dataset.analyze)));
+  const rm = $('dbRematch');
+  if (rm) rm.addEventListener('click', resetAutoMatch);
+}
+
+function analyzeChannel(key) {
+  const a = State.dbAssign.get(key);
+  const entry = a && a.uid != null ? dbEntry(a.uid) : null;
+  if (!entry) { showToast('No database assigned to this channel.'); return; }
+  const { bus, channel } = parseChannelKey(key);
+  State.selectedKey = key;
+  State.selectedBus = bus;
+  State.selectedChannel = channel;
+  $('channelSelect').value = key;
+  State.dbc = entry.db;
+  State.dbcName = entry.name;
+  renderDbPanel();
+
+  // Show a status first and yield to the browser so the spinner actually
+  // paints before the (synchronous, possibly multi-second) analysis of a
+  // multi-million-frame log begins — this keeps the click responsive.
+  const cached = State.analysisCache && State.analysisCache.get(analysisCacheKey());
+  if (cached) { renderReport(cached); scheduleWarmCache(); return; }
+  $('statusEngine').textContent = `Analyzing ${channelLabel(bus, channel)}…`;
+  setTimeout(() => {
+    requestAnimationFrame(() => {
+      runAnalysis().catch(e => { State.fgRunning = false; showToast('Analysis error: ' + e.message); $('statusEngine').textContent = 'Analysis failed'; });
+    });
+  }, 50);
 }
 
 /* =====================================================================
    INIT
    ===================================================================== */
 wireDropzone('dropLog', 'logFile', handleLogFile);
-wireDropzone('dropDbc', 'dbcFile', handleDbcFile);
+wireDropzone('dropDbc', 'dbcFile', handleDbFiles, true);
 $('confirmChannel').addEventListener('click', confirmChannel);
 
 // Change-file buttons: invoke the file picker on the (visually-hidden but
@@ -4927,9 +6567,6 @@ $('confirmChannel').addEventListener('click', confirmChannel);
 // but Chrome/Firefox/Safari all reliably open the picker on .click().
 $('logChange').addEventListener('click', () => {
   const inp = $('logFile'); inp.value = ''; inp.click();
-});
-$('dbcChange').addEventListener('click', () => {
-  const inp = $('dbcFile'); inp.value = ''; inp.click();
 });
 $('logExport').addEventListener('click', exportFrameTable);
 $('reportExportDocx').addEventListener('click', exportReportDocx);
